@@ -1,0 +1,13 @@
+npm install --no-save --no-package-lock --legacy-peer-deps --allow-git=all nw-builder@3.7.4
+npm run test:prep --prefix node_modules/nw-builder
+
+
+or better yarn:
+GIT_CONFIG_COUNT=1 \
+GIT_CONFIG_KEY_0='url.https://github.com/.insteadOf' \
+GIT_CONFIG_VALUE_0='ssh://git@github.com/' \
+yarn install --frozen-lockfile
+
+yarn build
+
+cp -L /usr/lib/libatomic.so.1 ./build/Popcorn-Time/linux64/lib/libatomic.so.1
