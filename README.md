@@ -39,21 +39,6 @@ Download and install:
   * **Latest upstream release**: check the original project's [releases page](https://github.com/popcorn-official/popcorn-desktop/releases)
   * Or **latest dev build (for testers)**: check the repo's [actions page](https://github.com/popcorn-official/popcorn-desktop/actions)
 
-Easily install Popcorn Time via _[Homebrew](https://brew.sh) ([Cask](https://docs.brew.sh/Cask-Cookbook)):_
-  ~~~ rb
-  brew tap popcorn-official/popcorn-desktop https://github.com/popcorn-official/popcorn-desktop.git
-  #export HOMEBREW_POPCORN_TIME_BUILD=false
-  brew install --cask popcorn-time #--no-quarantine
-  ~~~
-
-Also, if you keep a [_Brewfile_](https://github.com/Homebrew/homebrew-bundle#usage), you can add something like this:
-  ~~~ rb
-  repo = "popcorn-official/popcorn-desktop"
-  tap repo, "https://github.com/#{repo}.git"
-  #ENV["HOMEBREW_POPCORN_TIME_BUILD"] = "false"
-  cask "popcorn-time" #, args: { "no-quarantine": true }
-  ~~~
-
 #### Apple Silicon:
 
 If you have Apple Silicon (M-series chips), you need to use the `arm64` release. Apple Silicon apps are required to be signed and notarised with an Apple developer account. So it is necessary to manually remove the quarantine flag:
