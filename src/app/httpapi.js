@@ -439,9 +439,9 @@
                         var tracks = App.PlayerView.player.textTracks();
                         for (var trackIndex = 0; trackIndex < tracks.length; trackIndex++) {
                             var track = tracks[trackIndex];
-                            if (track.language() === lang) {
+                            if (track.language === lang) {
                                 // Disable the previous active track and enable the new one.
-                                App.PlayerView.player.showTextTrack(track.id(), track.kind());
+                                App.PlayerView.player.showTextTrack(track.id, track.kind);
                                 // Force subtitle background to inline-block,
                                 // else it take the full width when reloading a previously loaded sub
                                 $('.vjs-text-track').css('display', 'inline-block');
@@ -774,8 +774,12 @@
                         result.episode = view.model.get('episode');
                     }
 
-                    if (App.PlayerView.player.textTrackDisplay.children().length > 0) {
-                        result.selectedSubtitle = App.PlayerView.player.textTrackDisplay.children()[0].language();
+                    var tracks = App.PlayerView.player.textTracks();
+                    for (var trackIndex = 0; trackIndex < tracks.length; trackIndex++) {
+                        if (tracks[trackIndex].mode === 'showing') {
+                            result.selectedSubtitle = tracks[trackIndex].language;
+                            break;
+                        }
                     }
 
                     butterCallback(callback, false, result);

@@ -61,8 +61,6 @@
         "fs": true,
         "path": true,
         "mkdirp": true,
-        "rimraf": true,
-        "tar": true,
         "AdmZip": true,
         "zlib": true,
         "charsetDetect": true,
@@ -88,7 +86,7 @@
         "Backbone": true,
         "Marionette": true,
         "Mousetrap": true,
-        "request": true,
+        "axios": true,
         "videojs": true,
         "vjs": true,
         "VPNht": true

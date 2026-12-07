@@ -36,7 +36,9 @@ win.error = function () {
   console.error.apply(console, params);
   fs.appendFileSync(
     path.join(data_path, 'logs.txt'),
-    '\n\n' + (arguments[0].stack || arguments[0])
+    '\n\n' + Array.prototype.map.call(arguments, function (arg) {
+      return arg && arg.stack ? arg.stack : arg;
+    }).join(' ')
   ); // log errors;
 };
 

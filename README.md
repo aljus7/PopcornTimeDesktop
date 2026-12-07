@@ -25,6 +25,10 @@
 
 ***
 
+## About this fork
+
+This is an independent fork of [Popcorn Time Desktop](https://github.com/popcorn-official/popcorn-desktop). The upstream project's copyright and attribution notices are retained in [LICENSE.txt](LICENSE.txt), and this fork remains distributed under GPL-3.0-or-later. This repository is not affiliated with or endorsed by the upstream maintainers.
+
 ## Install
 
 ### Windows:

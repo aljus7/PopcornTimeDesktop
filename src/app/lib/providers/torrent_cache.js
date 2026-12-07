@@ -70,7 +70,7 @@
 
     pmod.clearTmpDir = function () {
         var self = this;
-        rimraf(tpmDir, function (err) {
+        fs.rm(tpmDir, {recursive: true, force: true}, function (err) {
             if (err) {
                 win.error('TorrentCache.clearTmpDir()', err);
             }

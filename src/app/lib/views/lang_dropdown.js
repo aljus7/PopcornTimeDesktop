@@ -63,8 +63,10 @@
             if (langClass !== 'none' && langClass !== 'en') {
                 title += ' (' + App.Localization.name(value).replace(/\(|\)/g, '') + ')';
             }
-            this.ui.selected.attr('title', title)
-                .tooltip({delay: {show: 800, hide: 100}, html: true}).tooltip('fixTitle');
+            this.ui.selected
+                .attr('data-original-title', title)
+                .attr('title', '')
+                .tooltip({delay: {show: 800, hide: 100}, html: true});
             App.vent.trigger(this.type + ':lang', value);
         },
 

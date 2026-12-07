@@ -3,7 +3,7 @@
 /********
  * setup *
  ********/
-const defaultNwVersion = '0.86.0',
+const defaultNwVersion = '0.121.0',
   availablePlatforms = ['linux32', 'linux64', 'win32', 'win64', 'osx64'],
   releasesDir = 'build',
   nwFlavor = 'sdk';
@@ -184,8 +184,8 @@ const nw = new nwBuilder({
   macIcns: './src/app/images/butter.icns',
   version: nwVersion,
   flavor: nwFlavor,
-  manifestUrl: 'https://popcorn-time.serv00.net/version.json',
-  downloadUrl: 'https://popcorn-time.serv00.net/nw/',
+  manifestUrl: 'https://nwjs.io/versions.json',
+  downloadUrl: 'https://dl.nwjs.io/',
   platforms: parsePlatforms()
 }).on('log', console.log);
 
@@ -435,34 +435,41 @@ gulp.task('nwjs', () => {
     })
     .catch(function(error) {
       console.error(error);
+      throw error;
     });
 });
 
 // create git.json (used in 'About')
 gulp.task('injectgit', () => {
   return git.gitDescribe()
-    .then(
-      (gitInfo) =>
-        new Promise((resolve, reject) => {
-          fs.writeFile(
-            'git.json',
-            JSON.stringify({
-              commit: gitInfo.hash.substr(1),
-              semver: gitInfo.semverString.includes(pkJson.version) ? gitInfo.semverString : gitInfo.semverString + '-' + pkJson.version.split('-').slice(1).join('-'),
-            }),
-            (error) => {
-              return error ? reject(error) : resolve(gitInfo);
-            }
-          );
-        })
-    )
     .then((gitInfo) => {
-      console.log('Hash:', gitInfo.hash.substr(1));
+      const versionString = gitInfo.semverString || pkJson.version;
+      const versionSuffix = pkJson.version.split('-').slice(1).join('-');
+      const semver =
+        versionString.includes(pkJson.version) || !versionSuffix
+          ? versionString
+          : versionString + '-' + versionSuffix;
+
+      return new Promise((resolve, reject) => {
+        fs.writeFile(
+          'git.json',
+          JSON.stringify({
+            commit: gitInfo.hash.replace(/^g/, ''),
+            semver
+          }),
+          (error) => {
+            return error ? reject(error) : resolve(gitInfo);
+          }
+        );
+      });
+    })
+    .then((gitInfo) => {
+      console.log('Hash:', gitInfo.hash.replace(/^g/, ''));
       console.log('Raw:', gitInfo.raw);
     })
     .catch((error) => {
-      console.log(error);
-      console.log('Injectgit task failed');
+      console.error('Injectgit task failed:', error);
+      throw error;
     });
 });
 

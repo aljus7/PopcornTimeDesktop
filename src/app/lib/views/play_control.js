@@ -39,10 +39,23 @@
         this.model.get('imdb_id'),
         this.model.get('title')
       );
-      if (!this.model.get('langs')) {
-        this.model.set('langs', { en: this.model.get('torrents') });
+      var langs = this.model.get('langs');
+      if (!langs) {
+        var defaultAudio = this.model.get('defaultAudio') || 'en';
+        this.model.set({
+          langs: { [defaultAudio]: this.model.get('torrents') || {} },
+          defaultAudio: defaultAudio,
+          torrents: this.model.get('torrents') || {}
+        });
       } else {
-        this.model.set('torrents', this.model.get('langs')[this.model.get('defaultAudio')]);
+        var selectedAudio = this.model.get('defaultAudio');
+        if (!Object.prototype.hasOwnProperty.call(langs, selectedAudio)) {
+          selectedAudio = Object.keys(langs)[0];
+        }
+        this.model.set({
+          defaultAudio: selectedAudio,
+          torrents: selectedAudio ? langs[selectedAudio] || {} : {}
+        });
       }
       this.model.set('showTorrentsMore', providers.torrent.feature('torrents'));
       this.model.set('showTorrents', false);
@@ -52,7 +65,9 @@
       App.vent.on(
         'update:subtitles',
         function(subs) {
-          this.views.sub.updateLangs(subs);
+          if (this.views.sub) {
+            this.views.sub.updateLangs(subs);
+          }
         }.bind(this)
       );
 
@@ -88,9 +103,12 @@
     },
 
     hideUnused: function() {
-      if (!this.model.get('torrents')) {
-        // no torrents
-        $('#player-chooser, #audio-dropdown, #subs-dropdown').hide();
+      var torrents = this.model.get('torrents') || {};
+      if (!Object.keys(torrents).some(function(key) { return !!torrents[key]; })) {
+        $(
+          '#player-chooser, #audio-dropdown, #subs-dropdown, #quality-selector, ' +
+          '#download-torrent, #watch-now'
+        ).hide();
       }
 
       if (!this.model.get('trailer')) {
@@ -223,20 +241,21 @@
     },
 
     switchAudio: function(lang) {
-      var audios = this.model.get('langs');
-      if (audios === undefined || audios[lang] === undefined) {
-        lang = 'none';
+      var audios = this.model.get('langs') || {};
+      if (!Object.prototype.hasOwnProperty.call(audios, lang)) {
+        lang = Object.keys(audios)[0];
       }
       this.old_audio_selected = this.audio_selected;
       this.audio_selected = lang;
 
+      var torrents = lang ? audios[lang] || {} : {};
+      this.model.set('torrents', torrents);
       if (this.getRegion('qualitySelector').currentView) {
-        this.model.set('torrents', audios[lang]);
-        this.getRegion('qualitySelector').currentView.updateTorrents(audios[lang]);
+        this.getRegion('qualitySelector').currentView.updateTorrents(torrents);
       }
 
       if (this.model.get('showTorrents') && this.old_audio_selected !== this.audio_selected) {
-        App.vent.trigger('update:torrents', this.audio_selected);
+        App.vent.trigger('update:torrents', this.audio_selected || null);
       }
     },
 

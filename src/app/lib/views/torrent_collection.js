@@ -146,7 +146,9 @@
 
             this.ui.spinner.show();
             that.$('.online-search').addClass('active');
-            that.$('.online-search, #enableThepiratebaySearchL, #enable1337xSearchL, #enableSolidTorrentsSearchL, #enableTgxtorrentSearchL, #enableNyaaSearchL').attr('title', '0 results').tooltip('fixTitle');
+            that.$('.online-search, #enableThepiratebaySearchL, #enable1337xSearchL, #enableSolidTorrentsSearchL, #enableTgxtorrentSearchL, #enableNyaaSearchL')
+                .attr('data-original-title', '0 results')
+                .attr('title', '');
 
             clearTimeout(hidetooltps);
 
@@ -165,7 +167,10 @@
                             category: category,
                             verified: false
                         }).then(function (data) {
-                            $('#enableThepiratebaySearchL').attr('title', data.torrents.length + ' results').tooltip('fixTitle').tooltip('show');
+                            $('#enableThepiratebaySearchL')
+                                .attr('data-original-title', data.torrents.length + ' results')
+                                .attr('title', '')
+                                .tooltip('show');
                             data.torrents.forEach(function (item) {
                                 const itemModel = {
                                     provider: 'thepiratebay.org',
@@ -203,7 +208,10 @@
                             category: category,
                             verified: false
                         }).then(function (data) {
-                            $('#enable1337xSearchL').attr('title', data.torrents.length + ' results').tooltip('fixTitle').tooltip('show');
+                            $('#enable1337xSearchL')
+                                .attr('data-original-title', data.torrents.length + ' results')
+                                .attr('title', '')
+                                .tooltip('show');
                             data.torrents.forEach(function (item) {
                                 const itemModel = {
                                     provider: '1337x.to',
@@ -241,7 +249,10 @@
                             category: category,
                             verified: false
                         }).then(function (data) {
-                            $('#enableSolidTorrentsSearchL').attr('title', data.torrents.length + ' results').tooltip('fixTitle').tooltip('show');
+                            $('#enableSolidTorrentsSearchL')
+                                .attr('data-original-title', data.torrents.length + ' results')
+                                .attr('title', '')
+                                .tooltip('show');
                             data.torrents.forEach(function (item) {
                                 const itemModel = {
                                     provider: 'solidtorrents.to',
@@ -279,7 +290,10 @@
                             category: category,
                             verified: false
                         }).then(function (data) {
-                            $('#enableTgxtorrentSearchL').attr('title', data.torrents.length + ' results').tooltip('fixTitle').tooltip('show');
+                            $('#enableTgxtorrentSearchL')
+                                .attr('data-original-title', data.torrents.length + ' results')
+                                .attr('title', '')
+                                .tooltip('show');
                             data.torrents.forEach(function (item) {
                                 const itemModel = {
                                     provider: 'torrentgalaxy.to',
@@ -317,7 +331,10 @@
                             category: category,
                             verified: false
                         }).then(function (data) {
-                            $('#enableNyaaSearchL').attr('title', data.torrents.length + ' results').tooltip('fixTitle').tooltip('show');
+                            $('#enableNyaaSearchL')
+                                .attr('data-original-title', data.torrents.length + ' results')
+                                .attr('title', '')
+                                .tooltip('show');
                             data.torrents.forEach(function (item) {
                                 const itemModel = {
                                     provider: 'nyaa.si',
@@ -371,7 +388,10 @@
                 var items = removeDupesAndSort(results);
                 that.curitems = items;
                 win.info('Search Providers: %d results', items.length);
-                that.$('.online-search').attr('title', items.length + ' results').tooltip('fixTitle').tooltip('show');
+                that.$('.online-search')
+                    .attr('data-original-title', items.length + ' results')
+                    .attr('title', '')
+                    .tooltip('show');
 
                 hidetooltps = setTimeout(function() {
                     $('.tooltip').tooltip('hide');

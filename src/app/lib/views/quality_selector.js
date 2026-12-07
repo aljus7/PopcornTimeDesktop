@@ -27,10 +27,14 @@
                     selectedKey = key;
                 }
             }
+            if (!selectedKey) {
+                return;
+            }
             this.selectQuality(selectedKey);
         },
 
         updateTorrents: function (torrents) {
+            torrents = torrents || {};
             let keys = Object.keys(torrents).sort(Common.qualityCollator.compare);
             let sortedTorrents = {};
             for (let key of this.model.get('required')) {
@@ -67,6 +71,9 @@
             if (nextKey === true) {
                 nextKey = Object.keys(this.model.get('sortedTorrents'))[0];
             }
+            if (!nextKey) {
+                return;
+            }
             this.selectQuality(nextKey);
             AdvSettings.set(this.model.get('defaultQualityKey'), nextKey);
         },
@@ -78,9 +85,12 @@
         },
 
         selectQuality: function (key) {
+            var torrents = this.model.get('sortedTorrents');
+            if (!key || !torrents[key]) {
+                return;
+            }
             $(this.ui.list).find('div').removeClass('active');
             $(this.ui.list).find('div:contains("'+key+'")').addClass('active');
-            var torrents = this.model.get('sortedTorrents');
             var callback = this.model.get('selectCallback');
             callback(torrents[key], key);
         },

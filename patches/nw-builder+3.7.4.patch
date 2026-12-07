@@ -1,0 +1,25 @@
+diff --git a/node_modules/nw-builder/lib/downloader.cjs b/node_modules/nw-builder/lib/downloader.cjs
+index bf1ae0b..4d85453 100644
+--- a/node_modules/nw-builder/lib/downloader.cjs
++++ b/node_modules/nw-builder/lib/downloader.cjs
+@@ -33,7 +33,6 @@ module.exports = {
+     }
+ 
+     return new Promise(function (resolve, reject) {
+-      rq.proxy = true;
+       rq.on("error", function (err) {
+         bar && bar.terminate();
+         reject(err);
+diff --git a/node_modules/nw-builder/lib/index.cjs b/node_modules/nw-builder/lib/index.cjs
+index 8796dcc..1d47d9d 100644
+--- a/node_modules/nw-builder/lib/index.cjs
++++ b/node_modules/nw-builder/lib/index.cjs
+@@ -367,7 +367,7 @@ NwBuilder.prototype.downloadNwjs = function () {
+                   ". Please choose a version from that list.",
+               );
+             } else {
+-              self.emit("log", err.msg);
++              self.emit("log", err.msg || err.message || err);
+             }
+ 
+             return Promise.reject("Unable to download NWjs.");

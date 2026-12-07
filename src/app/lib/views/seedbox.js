@@ -15,6 +15,14 @@
 
     const supported = ['.mp4', '.m4v', '.avi', '.mov', '.mkv', '.wmv'];
 
+    var removeCachePath = function (cachePath) {
+        fs.rm(cachePath, {recursive: true, force: true}, function (error) {
+            if (error) {
+                win.error('Seedbox cache removal failed:', error);
+            }
+        });
+    };
+
     var formatBytes = function (bytes, decimals) {
         if (!bytes || bytes < 1) {
             return '0 B';
@@ -46,6 +54,7 @@
         },
 
         initialize: function () {
+            this.healthButton = null;
             torrentsDir = path.join(App.settings.tmpLocation + '/TorrentCache/');
             torrentsDir2 = path.join(App.settings.downloadsLocation + '/TorrentCache/');
             if (!fs.existsSync(torrentsDir)) {
@@ -212,24 +221,20 @@
             const torrent = this.getTorrentFromEvent(e.currentTarget);
             if (torrent) {
                 if (App.settings.delSeedboxCache === 'always') {
-                    try {
-                        rimraf(path.join(App.settings.tmpLocation, torrent.name), () => {});
-                        if (App.settings.separateDownloadsDir) {
-                            rimraf(path.join(App.settings.downloadsLocation, torrent.name), () => {});
-                        }
-                    } catch(err) {}
+                    removeCachePath(path.join(App.settings.tmpLocation, torrent.name));
+                    if (App.settings.separateDownloadsDir) {
+                        removeCachePath(path.join(App.settings.downloadsLocation, torrent.name));
+                    }
                     $('.notification_alert').stop().text(i18n.__('Cache files deleted')).fadeIn('fast').delay(1500).fadeOut('fast');
                 } else if (App.settings.delSeedboxCache === 'ask') {
                     toDel.push(torrent.name);
                     var delCache = function () {
                         App.vent.trigger('notification:close');
                         for (var i = 0; i < toDel.length; i++) {
-                            try {
-                                rimraf(path.join(App.settings.tmpLocation, toDel[i]), () => {});
-                                if (App.settings.separateDownloadsDir) {
-                                    rimraf(path.join(App.settings.downloadsLocation, toDel[i]), () => {});
-                                }
-                            } catch(err) {}
+                            removeCachePath(path.join(App.settings.tmpLocation, toDel[i]));
+                            if (App.settings.separateDownloadsDir) {
+                                removeCachePath(path.join(App.settings.downloadsLocation, toDel[i]));
+                            }
                         }
                         $('.notification_alert').stop().text(i18n.__('Cache files deleted')).fadeIn('fast').delay(1500).fadeOut('fast');
                         toDel = [];
@@ -414,9 +419,15 @@
         },
 
         updateHealth: function(torrent) {
-            const healthButton = new Common.HealthButton('.seedbox .health-icon', cb => Common.retrieveTorrentHealth(torrent, cb));
-            healthButton.reset();
-            healthButton.render();
+            if (this.healthButton) {
+                this.healthButton.cancelPendingRenders();
+            }
+            this.healthButton = new Common.HealthButton(
+                '.seedbox .health-icon',
+                cb => Common.retrieveTorrentHealth(torrent, cb)
+            );
+            this.healthButton.reset();
+            this.healthButton.render();
         },
 
         remainingTime: function (downloadSpeed) {
@@ -543,6 +554,9 @@
             clearInterval(updateInterval);
             App.WebTorrent.removeAllListeners('torrent');
             Mousetrap.unbind(['esc', 'backspace']);
+            if (this.healthButton) {
+                this.healthButton.cancelPendingRenders();
+            }
         },
 
         closeTorrentCollection: function () {

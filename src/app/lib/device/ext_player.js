@@ -1,7 +1,7 @@
 (function (App) {
     'use strict';
 
-    var readdirp = require('readdirp');
+    var readdirp = require('readdirp').readdirp;
     var collection = App.Device.Collection;
 
     var players = {
@@ -259,19 +259,19 @@
             async.each(searchPaths, function (folderName, pathcb) {
                 folderName = path.resolve(folderName);
                 win.info('Scanning: ' + folderName);
-                var fileStream = readdirp({
-                    root: folderName,
-                    depth: 3
+                var fileStream = readdirp(folderName, {
+                    depth: 3,
+                    alwaysStat: true
                 });
                 fileStream.on('data', function (d) {
-                    var app = d.name.replace('.app', '').replace('.exe', '').toLowerCase();
+                    var app = d.basename.replace('.app', '').replace('.exe', '').toLowerCase();
                     var match = _.filter(players, function (v, k) {
                         return k.toLowerCase() === app;
                     });
 
                     if (match.length) {
                         match = match[0];
-                        var birthtime = d.stat.birthtime;
+                        var birthtime = d.stats.birthtime;
                         var previousBirthTime = birthtimes[match.name];
                         if (!previousBirthTime || birthtime > previousBirthTime) {
                             if (!previousBirthTime) {
@@ -281,12 +281,12 @@
                                     name: match.name,
                                     path: d.fullPath
                                 }));
-                                win.info('Found External Player: ' + match.name + ' in ' + d.fullParentDir);
+                                win.info('Found External Player: ' + match.name + ' in ' + path.dirname(d.fullPath));
                             } else {
                                 collection.findWhere({
                                     id: match.name
                                 }).set('path', d.fullPath);
-                                win.info('Updated External Player: ' + app + ' with more recent version found in ' + d.fullParentDir);
+                                win.info('Updated External Player: ' + app + ' with more recent version found in ' + path.dirname(d.fullPath));
                             }
                             birthtimes[match.name] = birthtime;
                         }
@@ -295,6 +295,7 @@
                 fileStream.on('end', function () {
                     pathcb();
                 });
+                fileStream.on('error', pathcb);
             }, function (err) {
                 if (err) {
                     win.error('External Player Scan:', err);
