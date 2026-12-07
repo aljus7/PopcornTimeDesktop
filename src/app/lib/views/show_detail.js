@@ -446,7 +446,12 @@
                 let tmdbLink = 'https://www.themoviedb.org/tv/' + tmdb + '/edit?language=' + Settings.language;
                 Common.openOrClipboardLink(e, tmdbLink, i18n.__('submit metadata & translations link'));
             } else {
-                $('.shmi-tmdb-link').addClass('disabled').prop('disabled', true).attr('title', i18n.__('Not available')).tooltip('hide').tooltip('fixTitle');
+                $('.shmi-tmdb-link')
+                    .addClass('disabled')
+                    .prop('disabled', true)
+                    .tooltip('hide')
+                    .attr('data-original-title', i18n.__('Not available'))
+                    .attr('title', '');
             }
         },
 

@@ -65,7 +65,7 @@ Priority: optional
 Architecture: $real_arch
 Installed-Size: $size
 Depends: libatomic1
-Maintainer: $projectName Project <butter@xaiki.net>
+Maintainer: Aljosa Mlinari <mlinari.aljosa@gmail.com>
 Description: $projectName
  Watch Movies and TV Shows instantly
 " > $cwd/$package_name/DEBIAN/control
@@ -73,11 +73,12 @@ Description: $projectName
 #copyright
 echo "Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0
 Upstream-Name: $projectName
-Upstream-Contact: $projectName Project <butter@xaiki.net>
-Source: https://github.com/butterproject/butter-desktop
+Upstream-Contact: Butter Project <butter@xaiki.net>
+Source: https://github.com/aljus7/PopcornTimeDesktop
 
 Files: *
-Copyright: © 2015, $projectName Project and the contributors <butter@xaiki.net>
+Copyright: 2015 Butter Project and the contributors (butterproject.org)
+  2024 Popcorn Time Project and the contributors
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -149,7 +150,15 @@ chown -R root:root $cwd/$package_name 2> /dev/null || echo "'chown -R root:root'
 
 ### BUILD
 cd $cwd
-dpkg-deb --build $package_name
+if command -v dpkg-deb >/dev/null 2>&1; then
+  dpkg-deb --build "$package_name"
+else
+  printf '2.0\n' > debian-binary
+  tar --owner=0 --group=0 --numeric-owner -czf control.tar.gz -C "$package_name/DEBIAN" .
+  tar --owner=0 --group=0 --numeric-owner --exclude=DEBIAN -czf data.tar.gz -C "$package_name" .
+  ar cr "${package_name}.deb" debian-binary control.tar.gz data.tar.gz
+  rm -f debian-binary control.tar.gz data.tar.gz
+fi
 
 ### CLEAN
 cd ../..

@@ -522,16 +522,16 @@
              *  video element. Stops video pausing/playing when
              *  dragged. TODO: #fixit!
              */
-            this.player.tech.off('mousedown');
-            this.player.tech.on('mouseup', function (event) {
+            this.player.tech().off('mousedown');
+            this.player.tech().on('mouseup', function (event) {
                 if (event.target.origEvent) {
                     if (!event.target.origEvent.originalEvent.defaultPrevented) {
-                        that.player.tech.onClick(event);
+                        that.player.handleTechClick_(event);
                     }
                     // clean up after ourselves
                     delete event.target.origEvent;
                 } else {
-                    that.player.tech.onClick(event);
+                    that.player.handleTechClick_(event);
                 }
             });
 

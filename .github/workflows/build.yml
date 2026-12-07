@@ -15,7 +15,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macOS-latest, windows-latest]
-        nwjs: ['0.44.5', '0.86.0']
+        nwjs: ['0.121.0']
 
     steps:
       - name: Context
@@ -76,7 +76,7 @@ jobs:
 
     strategy:
       matrix:
-        nwjs: ['0.44.5', '0.86.0']
+        nwjs: ['0.121.0']
 
     steps:
       - name: Context
@@ -109,7 +109,7 @@ jobs:
           cp repo/dist/linux/appimage/* $VER.AppDir/
           ln -s Popcorn-Time $VER.AppDir/AppRun
           mkdir build
-          ./appimagetool-x86_64.AppImage $VER.AppDir build/$VER-linux64${{ matrix.nwjs == '0.44.5' && '-0.44.5' || '' }}.AppImage
+          ./appimagetool-x86_64.AppImage $VER.AppDir build/$VER-linux64.AppImage
 
       - name: Upload artifacts
         uses: actions/upload-artifact@master

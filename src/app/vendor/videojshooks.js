@@ -1,3 +1,13 @@
+var VideoJSPlayer = vjs.getComponent('Player');
+var VideoJSMenuItem = vjs.getComponent('MenuItem');
+var VideoJSComponent = vjs.getComponent('Component');
+var VideoJSButton = vjs.getComponent('Button');
+var VideoJSErrorDisplay = vjs.getComponent('ErrorDisplay');
+var VideoJSTech = vjs.getComponent('Tech');
+var videojsGetTrackValue = function (track, key) {
+    return typeof track[key] === 'function' ? track[key]() : track[key];
+};
+
 vjs.options['children'] = {
     'mediaLoader': {},
     'posterImage': {},
@@ -8,11 +18,11 @@ vjs.options['children'] = {
     'errorDisplay': {}
 };
 
-vjs.Player.prototype.debugMouse_ = false;
-vjs.Player.prototype.reportUserActivity = function (event) {
+VideoJSPlayer.prototype.debugMouse_ = false;
+VideoJSPlayer.prototype.reportUserActivity = function (event) {
     /** DEBUG MOUSE CTRL+D **/
     if (this.debugMouse_) {
-        win.info('Event fired at: ' + vjs.formatTime(this.player_.currentTime(), this.player_.duration()));
+        win.info('Event fired at: ' + vjs.formatTime(this.currentTime(), this.duration()));
         win.info(event);
     }
     if (event !== undefined && event.type === 'mousemove') {
@@ -23,7 +33,7 @@ vjs.Player.prototype.reportUserActivity = function (event) {
     this.userActivity_ = true;
 };
 
-vjs.Player.prototype.listenForUserActivity = function () {
+VideoJSPlayer.prototype.listenForUserActivity = function () {
     var onActivity, onMouseDown, mouseInProgress, onMouseUp,
         activityCheck, inactivityTimeout;
 
@@ -65,7 +75,7 @@ vjs.Player.prototype.listenForUserActivity = function () {
     });
 };
 
-vjs.Player.prototype.onFullscreenChange = function (e) {
+VideoJSPlayer.prototype.onFullscreenChange = function (e) {
     e.stopPropagation();
     if (this.isFullscreen()) {
         this.addClass('vjs-fullscreen');
@@ -80,9 +90,9 @@ vjs.Player.prototype.onFullscreenChange = function (e) {
 
 // This is a custom way of loading subtitles, since we can't use src (CORS blocks it and we can't disable it)
 // We fetch them when requested, process them and finally throw a parseCues their way
-vjs.TextTrack.prototype.load = function () {
+videojs.customTextTrackLoad = function () {
     // Only load if not loaded yet.
-    if (this.readyState_ === 0) {
+    if (this.readyState_ === undefined || this.readyState_ === 0) {
         var this_ = this;
         this.readyState_ = 1;
 
@@ -125,16 +135,13 @@ vjs.TextTrack.prototype.load = function () {
                 });
                 // Fetches Remotely
             } else {
-                request({
-                    url: subtitle_url,
-                    encoding: null
-                }, function (error, response, data) {
-                    if (!error && response.statusCode === 200) {
-                        callback(data);
-                    } else {
-                        win.error('Failed to download subtitle!', error, response);
-                    }
-                });
+                axios.get(subtitle_url, {responseType: 'arraybuffer'})
+                    .then(function (response) {
+                        callback(Buffer.from(response.data));
+                    })
+                    .catch(function (error) {
+                        win.error('Failed to download subtitle!', error, error.response);
+                    });
             }
         };
 
@@ -326,7 +333,41 @@ vjs.TextTrack.prototype.load = function () {
 
         var vjsBind = function (data) {
             try {
-                this_.parseCues(data);
+                var blocks = data.replace(/\r/g, '').split(/\n{2,}/);
+                var parseTime = function (value) {
+                    var match = value.match(/^(?:(\d+):)?(\d{2}):(\d{2})[,.](\d{3})$/);
+                    if (!match) {
+                        throw new Error('Invalid subtitle timestamp: ' + value);
+                    }
+                    return (parseInt(match[1] || 0, 10) * 3600) +
+                        (parseInt(match[2], 10) * 60) +
+                        parseInt(match[3], 10) +
+                        (parseInt(match[4], 10) / 1000);
+                };
+
+                blocks.forEach(function (block) {
+                    var lines = block.trim().split('\n');
+                    var timingIndex = lines.findIndex(function (line) {
+                        return line.indexOf('-->') !== -1;
+                    });
+                    if (timingIndex === -1) {
+                        return;
+                    }
+
+                    var timing = lines[timingIndex].split('-->');
+                    var startTime = parseTime(timing[0].trim());
+                    var endTime = parseTime(timing[1].trim().split(/\s+/)[0]);
+                    var text = lines.slice(timingIndex + 1).join('\n').trim();
+                    if (text) {
+                        this_.addCue({
+                            startTime: startTime,
+                            endTime: endTime,
+                            text: text
+                        });
+                    }
+                });
+                this_.loaded_ = true;
+                this_.trigger('loaded');
             } catch (e) {
                 win.error('Error reading subtitles timing, file seems corrupted', e);
                 subsParams();
@@ -349,14 +390,14 @@ vjs.TextTrack.prototype.load = function () {
         get_subtitle(this.src_, function (dataBuf) {
             if (path.extname(this_.src_) === '.zip') {
                 decompress(dataBuf, function (dataBuf) {
-                    decode(dataBuf, this_.language(), vjsBind);
+                    decode(dataBuf, videojsGetTrackValue(this_, 'language'), vjsBind);
                 });
             } else if (path.extname(this_.src_) === '.ass' || path.extname(this_.src_) === '.ssa' || path.extname(this_.src_) === '.txt') {
                 convert2srt(this_.src_, path.extname(this_.src_), function (dataBuf) {
-                    decode(dataBuf, this_.language(), vjsBind);
+                    decode(dataBuf, videojsGetTrackValue(this_, 'language'), vjsBind);
                 });
             } else {
-                decode(dataBuf, this_.language(), vjsBind);
+                decode(dataBuf, videojsGetTrackValue(this_, 'language'), vjsBind);
             }
         });
 
@@ -369,37 +410,50 @@ vjs.TextTrack.prototype.load = function () {
  *
  * @constructor
  */
-vjs.TextTrackMenuItem = vjs.MenuItem.extend({
-    /** @constructor */
-    init: function (player, options) {
-        var track = this.track = options['track'];
+var VideoJSTextTrackMenuItem = class extends VideoJSMenuItem {
+    constructor(player, options) {
+        options = options || {};
+        var track = options['track'];
 
         // Modify options for parent MenuItem class's init.
-        options['label'] = track.label();
-        options['selected'] = track.dflt();
-        vjs.MenuItem.call(this, player, options);
+        options['label'] = videojsGetTrackValue(track, 'label');
+        options['selected'] = track.dflt ? track.dflt() : track.default;
+        super(player, options);
+        this.track = track;
 
-        this.player_.on(track.kind() + 'trackchange', vjs.bind(this, this.update));
+        this.player_.on('texttrackchange', vjs.bind(this, this.update));
 
         // Popcorn Time Fix
         // Allowing us to send a default language
-        if (track.dflt()) {
-            this.player_.showTextTrack(this.track.id_, this.track.kind());
+        if (track.dflt ? track.dflt() : track.default) {
+            this.player_.showTextTrack(videojsGetTrackValue(this.track, 'id'), videojsGetTrackValue(this.track, 'kind'));
         }
     }
-});
+    handleClick(event) {
+        super.handleClick(event);
+        this.player_.showTextTrack(videojsGetTrackValue(this.track, 'id'), videojsGetTrackValue(this.track, 'kind'));
+        $('.vjs-text-track').css('display', 'inline-block');
+    }
 
-vjs.TextTrackMenuItem.prototype.onClick = function () {
-    vjs.MenuItem.prototype.onClick.call(this);
-    this.player_.showTextTrack(this.track.id_, this.track.kind());
-    $('.vjs-text-track').css('display', 'inline-block');
+    update() {
+        var mode = videojsGetTrackValue(this.track, 'mode');
+        this.selected(mode === 2 || mode === 'showing');
+    }
 };
 
-vjs.TextTrackMenuItem.prototype.update = function () {
-    this.selected(this.track.mode() === 2);
+vjs.registerComponent('TextTrackMenuItem', VideoJSTextTrackMenuItem);
+
+VideoJSPlayer.prototype.showTextTrack = function (id, kind) {
+    var tracks = this.textTracks();
+    for (var i = 0; i < tracks.length; i++) {
+        var track = tracks[i];
+        if (videojsGetTrackValue(track, 'kind') === kind) {
+            track.mode = videojsGetTrackValue(track, 'id') === id ? 'showing' : 'disabled';
+        }
+    }
 };
 
-vjs.Player.prototype.onLoadStart = function () {
+VideoJSPlayer.prototype.onLoadStart = function () {
     if (this.error()) {
         this.error(null);
     }
@@ -413,30 +467,30 @@ vjs.Player.prototype.onLoadStart = function () {
  *
  * @constructor
  */
-vjs.LoadProgressBar = vjs.Component.extend({
-    init: function (player, options) {
-        vjs.Component.call(this, player, options);
+var VideoJSLoadProgressBar = class extends VideoJSComponent {
+    constructor(player, options) {
+        super(player, options);
         this.on(player, 'progress', this.update);
     }
-});
-vjs.LoadProgressBar.prototype.createEl = function () {
-    return vjs.Component.prototype.createEl.call(this, 'div', {
-        className: 'vjs-load-progress',
-        innerHTML: '<span class="vjs-control-text"><span>' + this.localize('Loaded') + '</span>: 0%</span>'
-    });
+    createEl() {
+        return super.createEl('div', {
+            className: 'vjs-load-progress',
+            innerHTML: '<span class="vjs-control-text"><span>' + this.localize('Loaded') + '</span>: 0%</span>'
+        });
+    }
+    update() {
+        return;
+    }
 };
-vjs.LoadProgressBar.prototype.update = function () {
-    return;
-};
+vjs.registerComponent('LoadProgressBar', VideoJSLoadProgressBar);
 
-vjs.Player.prototype.volume = function (percentAsDecimal) {
+VideoJSPlayer.prototype.volume = function (percentAsDecimal) {
     var vol;
 
     if (percentAsDecimal !== undefined) {
         vol = Math.max(0, Math.min(1, parseFloat(percentAsDecimal))); // Force value to between 0 and 1
         this.cache_.volume = vol;
-        this.techCall('setVolume', vol);
-        vjs.setLocalStorage('volume', vol);
+        this.techCall_('setVolume', vol);
 
         //let's save this bad boy
         AdvSettings.set('playerVolume', vol.toFixed(2));
@@ -446,7 +500,7 @@ vjs.Player.prototype.volume = function (percentAsDecimal) {
     }
 
     // Default to 1 when returning current volume.
-    vol = parseFloat(this.techGet('volume'));
+    vol = parseFloat(this.techGet_('volume'));
 
     if ($('.vjs-overlay')) {
         $('.vjs-overlay').css('opacity', '1');
@@ -466,7 +520,7 @@ var suggestedExternal = function () {
     return link;
 };
 
-vjs.ErrorDisplay.prototype.update = function () {
+VideoJSErrorDisplay.prototype.update = function () {
     if (this.player().error()) {
         if (this.player().error().message === 'The video playback was aborted due to a corruption problem or because the video used features your browser did not support.') {
             this.contentEl_.innerHTML = i18n.__('The video playback encountered an issue. Please try an external player like %s to view this content.', suggestedExternal());
@@ -477,12 +531,13 @@ vjs.ErrorDisplay.prototype.update = function () {
 };
 
 // Remove videojs key listeners
-vjs.Button.prototype.onKeyPress = function (event) {
+VideoJSButton.prototype.handleKeyDown = function (event) {
     return;
 };
 
 // Dispose needs to clear currentTimeInterval to avoid vdata error (https://github.com/videojs/video.js/issues/1484#issuecomment-55245716)
-vjs.MediaTechController.prototype.dispose = function () {
+var techDispose = VideoJSTech.prototype.dispose;
+VideoJSTech.prototype.dispose = function () {
     // Turn off any manual progress or timeupdate tracking
     if (this.manualProgress) {
         this.manualProgressOff();
@@ -494,13 +549,5 @@ vjs.MediaTechController.prototype.dispose = function () {
 
     clearInterval(this.currentTimeInterval);
 
-    vjs.Component.prototype.dispose.call(this);
-};
-// Custom hasData function to not error if el==null (vdata error)
-vjs.prototype.hasData = function (el) {
-    if (!el) {
-        return;
-    }
-    var id = el[vjs.expando];
-    return !(!id || vjs.isEmpty(vjs.cache[id]));
+    techDispose.call(this);
 };

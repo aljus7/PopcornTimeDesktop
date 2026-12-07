@@ -25,6 +25,10 @@
 
 ***
 
+## About this fork
+
+This is an independent, unofficial fork of [Popcorn Time Desktop](https://github.com/popcorn-official/popcorn-desktop). The upstream copyright notices and [Butter Project](https://butterproject.org) source attribution are retained in [LICENSE.txt](LICENSE.txt), which contains the full GPL-3.0-or-later terms. This repository is independently maintained and is not affiliated with or endorsed by the upstream maintainers.
+
 ## Install
 
 ### Windows:

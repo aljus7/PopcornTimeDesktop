@@ -18,6 +18,14 @@ class MovieApi extends Generic {
 
     movies.forEach(movie => {
       if (movie.torrents) {
+        const languages = Object.keys(movie.torrents);
+        const hasTorrents = language =>
+          movie.torrents[language] && Object.keys(movie.torrents[language]).length > 0;
+        const defaultAudio = [
+          movie.contextLocale,
+          this.contentLanguage,
+          this.language
+        ].find(hasTorrents) || languages.find(hasTorrents) || languages[0];
         results.push({
           type: 'movie',
           imdb_id: movie.imdb_id,
@@ -36,9 +44,9 @@ class MovieApi extends Generic {
           synopsis: movie.synopsis,
           trailer: movie.trailer !== null ? movie.trailer : false,
           certification: movie.certification,
-          torrents: movie.torrents[movie.contextLocale],
+          torrents: defaultAudio ? movie.torrents[defaultAudio] : {},
           langs: movie.torrents,
-          defaultAudio: movie.contextLocale,
+          defaultAudio: defaultAudio,
           locale: movie.locale || null,
         });
       }

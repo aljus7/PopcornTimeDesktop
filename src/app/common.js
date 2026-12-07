@@ -38,14 +38,17 @@ Common.calcRatio = function (seeds, peers) {
 };
 
 Common.retrieveTorrentHealth = function (torrent, cb) {
+    if (!torrent || (typeof torrent !== 'string' && typeof torrent !== 'object')) {
+        return cb(new Error('Torrent URL could not be obtained'), null);
+    }
     const torrentURL = typeof torrent === 'string'
         ? torrent
         : torrent.magnet || torrent.url || torrent.magnetURI;
     if (!torrentURL) {
-        cb(new Error('Torrent URL could not be obtained'), null);
+        return cb(new Error('Torrent URL could not be obtained'), null);
     }
     // check for 'magnet:?' because api sometimes sends back links, not magnets
-    if (!torrentURL.startsWith('magnet:?')) {
+    if (typeof torrentURL !== 'string' || !torrentURL.startsWith('magnet:?')) {
         return cb(new Error('Torrent is not a magnet URL'), null);
     }
     torrentHealth(
@@ -75,8 +78,7 @@ Common.HealthButton = function (selector, retrieveHealthCallback) {
             })
             .removeClass('Bad Medium Good Excellent')
             .addClass('None')
-            .attr('data-original-title', i18n.__('Health Unknown'))
-            .tooltip('fixTitle');
+            .attr('data-original-title', i18n.__('Health Unknown'));
     };
     this.cancelPendingRenders = () => {
         if (pendingRender) {
@@ -95,11 +97,16 @@ Common.HealthButton = function (selector, retrieveHealthCallback) {
             if (err || cancellationLock.isCancelled) {
                 return;
             }
+            if (!res || !Array.isArray(res.extra) || res.extra.length === 0) {
+                win.warn('Torrent health lookup returned no tracker data');
+                return;
+            }
             const seeds = Math.max.apply(Math, res.extra.map(function(o) { return o.seeds || 0; }));
             const peers = Math.max.apply(Math, res.extra.map(function(o) { return o.peers || 0; }));
             if (seeds === 0 && zeroSeedCheckCount < maxChecksWhenNoSeeds) {
                 zeroSeedCheckCount++;
-                getIcon().click();
+                this.render();
+                return;
             } else {
                 zeroSeedCheckCount = 0;
                 const healthValue = Common.calcHealth({seed: seeds, peer: peers});
@@ -123,8 +130,7 @@ Common.HealthButton = function (selector, retrieveHealthCallback) {
                     })
                     .removeClass('None Bad Medium Good Excellent')
                     .addClass(healthString)
-                    .attr('data-original-title', tooltipPieces.join(''))
-                    .tooltip('fixTitle');
+                    .attr('data-original-title', tooltipPieces.join(''));
                 if ($(selector + '~ .tooltip:contains("Health")').is(':visible')) {
                     getIcon().tooltip('show');
                 }

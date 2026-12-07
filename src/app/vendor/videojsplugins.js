@@ -1,78 +1,76 @@
 // VideoJS Plugins
 
-videojs.BiggerSubtitleButton = videojs.Button.extend({
-    /** @constructor */
-    init: function (player, options) {
-        videojs.Button.call(this, player, options);
+var VideoJSButton = videojs.getComponent('Button');
+var VideoJSTextTrackMenuItem = videojs.getComponent('TextTrackMenuItem');
+
+var createSubtitleButton = function (className, label) {
+    var button = document.createElement('button');
+    button.className = className;
+    button.innerHTML = '<div class="vjs-control-content"><span class="vjs-control-text">' + label + '</span></div>';
+    button.setAttribute('type', 'button');
+    button.setAttribute('role', 'button');
+    button.setAttribute('aria-live', 'polite');
+    button.tabIndex = 0;
+    return button;
+};
+
+var VideoJSBiggerSubtitleButton = class extends VideoJSButton {
+    constructor(player, options) {
+        super(player, options);
         this.on('click', this.onClick);
     }
-});
 
-videojs.BiggerSubtitleButton.prototype.onClick = function () {
-    var $subs = $('#video_player.video-js .vjs-text-track-display');
-    var font_size = parseInt($subs.css('font-size'));
-    font_size = font_size + 2;
-    $subs.css('font-size', font_size + 'px');
+    onClick() {
+        var $subs = $('#video_player.video-js .vjs-text-track-display');
+        var font_size = parseInt($subs.css('font-size'));
+        font_size = font_size + 2;
+        $subs.css('font-size', font_size + 'px');
+    }
 };
 
 var createBiggerSubtitleButton = function () {
-    var props = {
-        className: 'vjs_biggersub_button vjs-control',
-        innerHTML: '<div class="vjs-control-content"><span class="vjs-control-text">A+</span></div>',
-        role: 'button',
-        'aria-live': 'polite', // let the screen reader user know that the text of the button may change
-        tabIndex: 0
-    };
-    return videojs.Component.prototype.createEl(null, props);
+    return createSubtitleButton('vjs_biggersub_button vjs-control', 'A+');
 };
 
 var biggerSubtitle;
-videojs.plugin('biggerSubtitle', function () {
+videojs.registerPlugin('biggerSubtitle', function () {
     var options = {
         'el': createBiggerSubtitleButton()
     };
-    biggerSubtitle = new videojs.BiggerSubtitleButton(this, options);
+    biggerSubtitle = new VideoJSBiggerSubtitleButton(this, options);
     this.controlBar.el().appendChild(biggerSubtitle.el());
 });
 
-videojs.SmallerSubtitleButton = videojs.Button.extend({
-    /** @constructor */
-    init: function (player, options) {
-        videojs.Button.call(this, player, options);
+var VideoJSSmallerSubtitleButton = class extends VideoJSButton {
+    constructor(player, options) {
+        super(player, options);
         this.on('click', this.onClick);
     }
-});
 
-videojs.SmallerSubtitleButton.prototype.onClick = function () {
-    var $subs = $('#video_player.video-js .vjs-text-track-display');
-    var font_size = parseInt($subs.css('font-size'));
-    font_size = font_size - 2;
-    $subs.css('font-size', font_size + 'px');
+    onClick() {
+        var $subs = $('#video_player.video-js .vjs-text-track-display');
+        var font_size = parseInt($subs.css('font-size'));
+        font_size = font_size - 2;
+        $subs.css('font-size', font_size + 'px');
+    }
 };
 
 var createSmallerSubtitleButton = function () {
-    var props = {
-        className: 'vjs_smallersub_button vjs-control',
-        innerHTML: '<div class="vjs-control-content"><span class="vjs-control-text">A-</span></div>',
-        role: 'button',
-        'aria-live': 'polite', // let the screen reader user know that the text of the button may change
-        tabIndex: 0
-    };
-    return videojs.Component.prototype.createEl(null, props);
+    return createSubtitleButton('vjs_smallersub_button vjs-control', 'A-');
 };
 
 var smallerSubtitle;
-videojs.plugin('smallerSubtitle', function () {
+videojs.registerPlugin('smallerSubtitle', function () {
     var options = {
         'el': createSmallerSubtitleButton()
     };
-    smallerSubtitle = new videojs.SmallerSubtitleButton(this, options);
+    smallerSubtitle = new VideoJSSmallerSubtitleButton(this, options);
     this.controlBar.el().appendChild(smallerSubtitle.el());
 });
 
 
 // Custom Subtitles Button/Menu
-videojs.plugin('customSubtitles', function () {
+videojs.registerPlugin('customSubtitles', function () {
 
     // Find subtitlesButton
     var subtitlesButton;
@@ -82,10 +80,8 @@ videojs.plugin('customSubtitles', function () {
         }
     });
 
-    var CustomTrackMenuItem = vjs.TextTrackMenuItem.extend({
-
-        /*@ Constructor */
-        init: function (player, options) {
+    var CustomTrackMenuItem = class extends VideoJSTextTrackMenuItem {
+        constructor(player, options) {
             options = options || {};
             // fake 'empty' track
             options['track'] = {
@@ -103,6 +99,8 @@ videojs.plugin('customSubtitles', function () {
                     return false;
                 }
             };
+
+            super(player, options);
 
             this.fileInput_ = $('<input type="file" accept=".srt, .ssa, .ass, .txt" style="display: none;">');
             $(this.el()).append(this.fileInput_);
@@ -124,33 +122,31 @@ videojs.plugin('customSubtitles', function () {
                 that.loadSubtitle(this.value);
                 this.value = null; //reset
             });
-
-            vjs.TextTrackMenuItem.call(this, player, options);
         }
-    });
 
-    CustomTrackMenuItem.prototype.onClick = function () {
-        this.player_.pause();
-        this.fileInput_.trigger('click'); // redirect to fileInput click
-    };
+        handleClick() {
+            this.player_.pause();
+            this.fileInput_.trigger('click'); // redirect to fileInput click
+        }
 
-    CustomTrackMenuItem.prototype.loadSubtitle = function (filePath) {
+        loadSubtitle(filePath) {
 
-        //clean tracks
-        var tracks = this.player_.textTracks() || [];
-        for (var i = 0; i < tracks.length; ++i) {
-            if (tracks[i].id_.indexOf('vjs_subtitles_00') !== -1) {
-                $(tracks[i].el()).remove();
-                tracks.splice(i, 1);
-                break;
+            //clean tracks
+            var tracks = this.player_.textTracks() || [];
+            for (var i = 0; i < tracks.length; ++i) {
+                if (tracks[i]._popcornCustomSubtitle) {
+                    tracks.removeTrack(tracks[i]);
+                    break;
+                }
             }
-        }
 
-        this.track = this.player_.addTextTrack('subtitles', i18n.__('Custom...'), '00', {
-            src: filePath
-        });
-        App.vent.trigger('customSubtitles:added', filePath);
-        vjs.TextTrackMenuItem.prototype.onClick.call(this); // redirect to TextTrackMenuItem.onClick
+            this.track = this.player_.addTextTrack('subtitles', i18n.__('Custom...'), '00');
+            this.track._popcornCustomSubtitle = true;
+            this.track.src_ = filePath;
+            videojs.customTextTrackLoad.call(this.track);
+            App.vent.trigger('customSubtitles:added', filePath);
+            VideoJSTextTrackMenuItem.prototype.handleClick.call(this);
+        }
     };
 
     subtitlesButton.menu.addItem(new CustomTrackMenuItem(this));
@@ -162,7 +158,7 @@ videojs.plugin('customSubtitles', function () {
  * https://github.com/mickey/videojs-progressTips
  * Copyright (c) 2013 Michael Bensoussan; Licensed MIT */
 
-videojs.plugin('progressTips', function (options) {
+videojs.registerPlugin('progressTips', function (options) {
     var init;
     init = function () {
         var player;
@@ -174,7 +170,8 @@ videojs.plugin('progressTips', function (options) {
         $('#vjs-tip').css('top', '-25px');
         $('.vjs-progress-control').on('mousemove', function (event) {
             var time, hours, minutes, seconds, seekBar, timeInSeconds;
-            seekBar = player.controlBar.progressControl.seekBar;
+            var progressControl = player.controlBar.getChild('ProgressControl');
+            seekBar = progressControl.getChild('SeekBar');
             timeInSeconds = seekBar.calculateDistance(event) * seekBar.player_.duration();
             if (timeInSeconds === seekBar.player_.duration()) {
                 timeInSeconds = timeInSeconds - 0.1;

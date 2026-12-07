@@ -89,6 +89,7 @@
           promise: provider.torrents(this.model.get('imdb_id'), lang, altShowAll),
         }),
       });
+      win.info('Show torrent list');
       this.getRegion('TorrentList').show(torrentList);
     },
 
@@ -278,16 +279,26 @@
         if (curSynopsis.vstatus === false) {
           if (curSynopsis.cast !== '') {
             $('.overview').html(curSynopsis.crew + curSynopsis.cast + curSynopsis.old);
-            $('.show-cast').attr('title', i18n.__('Hide cast')).tooltip('hide').tooltip('fixTitle');
+            $('.show-cast')
+              .tooltip('hide')
+              .attr('data-original-title', i18n.__('Hide cast'))
+              .attr('title', '');
             $('.overview *').tooltip({html: true, sanitize: false, container: 'body', placement: 'bottom', delay: {show: 200, hide: 0}, template: '<div class="tooltip" style="opacity:1"><div class="tooltip-inner" style="background-color:rgba(0,0,0,0);width:118px"></div></div>'});
             curSynopsis.vstatus = true;
           } else {
-            $('.show-cast').css({cursor: 'default', opacity: 0.4}).attr('title', i18n.__('Cast not available')).tooltip('hide').tooltip('fixTitle');
+            $('.show-cast')
+              .css({cursor: 'default', opacity: 0.4})
+              .tooltip('hide')
+              .attr('data-original-title', i18n.__('Cast not available'))
+              .attr('title', '');
             curSynopsis.vstatus = 'not available';
           }
         } else if (curSynopsis.vstatus === true) {
           $('.overview').html(curSynopsis.old);
-          $('.show-cast').attr('title', i18n.__('Show cast')).tooltip('hide').tooltip('fixTitle');
+          $('.show-cast')
+            .tooltip('hide')
+            .attr('data-original-title', i18n.__('Show cast'))
+            .attr('title', '');
           curSynopsis.vstatus = false;
         }
       }
@@ -349,7 +360,8 @@
     },
 
     retrieveTorrentHealth: function(cb) {
-      const torrent = this.model.get('torrents')[this.model.get('quality')];
+      const torrents = this.model.get('torrents') || {};
+      const torrent = torrents[this.model.get('quality')];
       Common.retrieveTorrentHealth(torrent, cb);
     },
 
@@ -429,7 +441,12 @@
         let tmdbLink = 'https://www.themoviedb.org/movie/' + tmdb + '/edit?language=' + Settings.language;
         Common.openOrClipboardLink(e, tmdbLink, i18n.__('submit metadata & translations link'));
       } else {
-        $('.tmdb-link').addClass('disabled').prop('disabled', true).attr('title', i18n.__('Not available')).tooltip('hide').tooltip('fixTitle');
+        $('.tmdb-link')
+          .addClass('disabled')
+          .prop('disabled', true)
+          .tooltip('hide')
+          .attr('data-original-title', i18n.__('Not available'))
+          .attr('title', '');
       }
     }
 

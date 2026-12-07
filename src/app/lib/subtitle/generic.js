@@ -30,37 +30,36 @@
             var furl = data.url; // subtitle url
             var fpath = path.join(folder, vname + '.' + data.lang.substr(0,2)); // subtitle local path, no extension
 
-            request.get(furl).on('response', function (response) {
+            axios.get(furl, {responseType: 'stream'}).then(function (response) {
                 var rtype = (response.headers['content-type'] || '').split(';')[0].trim(); // response type
                 var cdisp = (response.headers['content-disposition'] || ''); // content disposition
-                var fgz,fzip,fsrt;
+                var fgz, fzip, fsrt;
                 var ext;
 
                 if (rtype.match('gz') || cdisp.match('gz')) {
-                    // gzipped file
                     ext = '.gz';
                     fgz = true;
                 } else if (rtype.match('zip') || cdisp.match('zip')) {
-                    // zipped file
                     ext = '.zip';
                     fzip = true;
                 } else if (rtype.match('srt') || cdisp.match('srt')) {
-                    // srt subtitle
                     ext = '.srt';
                     fsrt = true;
                 } else {
+                    response.data.destroy();
                     reject(new Error('Subtitle: response error, file is not gz,zip,srt'));
+                    return;
                 }
 
-                var fileStream = fs.createWriteStream(fpath+ext).on('finish', function () {
+                var fileStream = fs.createWriteStream(fpath + ext).on('finish', function () {
                     if (fsrt) {
-                        resolve(fpath+ext);
+                        resolve(fpath + ext);
                     } else if (fzip) {
                         try {
                             var zip = new AdmZip(fpath),
                                 zipEntries = zip.getEntries();
                             zip.extractAllTo( /*target path*/ fpath, /*overwrite*/ true);
-                            fs.unlink(fpath+ext, function (err) {});
+                            fs.unlink(fpath + ext, function (err) {});
                             var found = findSrt(fpath);
                             if (found) {
                                 fs.renameSync(found, fpath + '.srt');
@@ -72,24 +71,22 @@
                             reject(e);
                         }
                     } else if (fgz) {
-                        require('zlib').unzip(fs.readFileSync(fpath+ext), (error, buffer) => {
+                        require('zlib').unzip(fs.readFileSync(fpath + ext), (error, buffer) => {
                             if (error) {
                                 reject(error);
                             } else {
                                 var charset = charsetDetect.detect(buffer);
                                 var denc = charset.encoding;
                                 var subtitle_content = buffer.toString(denc);
-                                fs.writeFileSync(fpath+'.srt', subtitle_content, {encoding: denc});
-                                resolve(fpath+'.srt');
+                                fs.writeFileSync(fpath + '.srt', subtitle_content, {encoding: denc});
+                                resolve(fpath + '.srt');
                             }
                         });
                     }
-                });
-                this.pipe(fileStream);
+                }).on('error', reject);
 
-            }).on('error', function (error) {
-                reject(error);
-            });
+                response.data.on('error', reject).pipe(fileStream);
+            }).catch(reject);
         });
     };
 

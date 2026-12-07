@@ -14,6 +14,8 @@
     position absolute
     top $TitleHeight
     box-shadow $TopBarShadow
+    height auto
+    padding-bottom 8px
 
     .source
         box-sizing content-box
@@ -54,12 +56,15 @@
             padding-left 10px
 
         .dropdown-menu
-            font-size 0.9em
+            font-size 1.1em
             scrollable()
             max-height 445px
             margin-top 11px
+            width 200px
             border-top-left-radius 0
             border-top-right-radius 0
+            li
+                padding 5px 0px
 
     i
         transition color 0.5s
@@ -104,9 +109,9 @@
                 font-style normal
                 transition color 0.5s
                 color $FilterBarIcon
-                position absolute
-                top 11px
-                left 8px
+                position relative
+                top 3px
+                left 30px
                 z-index 2
                 font-size 1.4em
 
@@ -163,6 +168,7 @@
                 &:focus::-webkit-input-placeholder
                     color rgba($FilterBarText,.7)
 
-@media (max-width: 853px)
+@media (max-width: 887px)
     .filter-bar 
-        height 73px
+        .source
+            padding 0px 10px 1px 10px
