@@ -1,0 +1,104 @@
+node:51520) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:51520) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+[51442:51460:1213/150030.248057:FATAL:content/browser/web_contents/file_chooser_impl.cc:35] Check failed: !base_dir.empty(). 
+#0 0x7fcd08be2c4e (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7e2c4d)
+#1 0x7fcd08b1bf8c (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa71bf8b)
+#2 0x7fcd08b1be5c (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa71be5b)
+#3 0x7fcd08b03b90 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa703b8f)
+#4 0x7fcd08b03843 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa703842)
+#5 0x7fcd057424a9 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x73424a8)
+#6 0x7fcd05743028 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x7343027)
+#7 0x7fcd05743477 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x7343476)
+#8 0x7fcd01ba9366 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x37a9365)
+#9 0x7fcd08b9df44 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa79df43)
+#10 0x7fcd08b9e075 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa79e074)
+#11 0x7fcd08b7d096 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa77d095)
+#12 0x7fcd08ba8c0b (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a8c0a)
+#13 0x7fcd08ba8b81 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a8b80)
+#14 0x7fcd08ba8590 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a858f)
+#15 0x7fcd08ba815e (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a815d)
+#16 0x7fcd08bb33d5 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b33d4)
+#17 0x7fcd08bb305d (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b305c)
+#18 0x7fcd08bb2f07 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b2f06)
+#19 0x7fcd08bd6d80 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7d6d7f)
+#20 0x7fccfe098042 (/usr/lib/libc.so.6+0x98041)
+#21 0x7fccfe120b2c (/usr/lib/libc.so.6+0x120b2b)
+Task trace:
+#0 0x7fcd05741e26 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x7341e25)
+#1 0x7fcd0b9a4d14 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xd5a4d13)
+#2 0x7fcd096f1c00 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xb2f1bff)
+#3 0x7fcd096defda (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xb2defd9)
+#4 0x7fcd08bec2e7 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7ec2e6)
+Crash keys:
+  "Logging-FATAL_MILESTONE" = "158"
+  "total-discardable-memory-allocated" = "12582912"
+  "keep_alive_registry" = "{registered_count_=1, restart_allowed_count_=0, KeepAlives=[BROWSER (1)]}"
+  "gpu-gl-renderer" = "ANGLE (AMD, AMD Radeon RX 6600 (radeonsi navi23 ACO), OpenGL ES 3.2 Mesa 26.3.1-arch1.3)"
+  "gpu-gl-vendor" = "Google Inc. (AMD)"
+  "gpu-generation-intel" = "0"
+  "gpu-vsver" = "3.00"
+  "gpu-psver" = "3.00"
+  "gpu-driver" = "26.3.1"
+  "gpu_count" = "1"
+  "gpu-devid" = "0x73ff"
+  "gpu-venid" = "0x1002"
+  "extension-1" = "hecfofbbdfadifpemejbbdcjmfmboohj"
+  "component-extension-1" = "Chromium PDF Viewer"
+  "num-component-extensions" = "1"
+  "num-extensions" = "1"
+  "switch-7" = "--render-node-override=/dev/dri/renderD128"
+  "switch-6" = "--no-zygote"
+  "switch-5" = "--no-sandbox"
+  "switch-4" = "--ozone-platform=wayland"
+  "chrome-trace-id" = "16377143303636947969"
+  "reentry_guard_tls_slot" = "unused"
+  "num-variations-runtime-overrides" = "0"
+  "variations" = "f4f00e05-ca7d8d80,a983f698-8e9cac75,9481ce98-3d47f4f4,2a426c03-3d47f4f4,70678518-dee66fa8,be338734-4866ef6e,5f9907a9-206f6a6e,8eeccb9a-c35b209e,2b465683-206f6a6e,52fc7926-ee3d6169,bc9b361d-dee66fa8,a41a7188-dee66fa8,ff71bfdc-dee66fa8,251fc742-dee66fa8,2159dd0c-dee66fa8,4330e9a4-dee66fa8,e7cc79d5-dee66fa8,4b935545-bb2d3403,9a38bae3-3d47f4f4,2d1e43a3-3d47f4f4,386dc267-3d47f4f4,a4406b35-1657e2d6,408da146-1657e2d6,d69d967d-3695c92e,3c8f75a1-21623f2a,"
+  "num-experiments" = "25"
+  "switch-3" = "--user-data-dir=/home/aljosa/.config/Popcorn-Time"
+  "switch-2" = "--no-sandbox"
+  "switch-1" = "--enable-node-worker"
+  "num-switches" = "9"
+  "osarch" = "x86_64"
+  "pid" = "51442"
+  "ptype" = "browser"
+
+[1213/150030.250004:ERROR:third_party/crashpad/crashpad/snapshot/elf/elf_dynamic_array_reader.h:64] tag not found
+[1213/150030.251430:ERROR:third_party/crashpad/crashpad/snapshot/elf/elf_dynamic_array_reader.h:64] tag not found
+[1213/150030.251531:ERROR:third_party/crashpad/crashpad/snapshot/elf/elf_dynamic_array_reader.h:64] tag not found
+Received signal 6
+#0 0x7fcd08be2c4e (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7e2c4d)
+#1 0x7fcd08bf7e08 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7f7e07)
+#2 0x7fccfe03e6f0 (/usr/lib/libc.so.6+0x3e6ef)
+#3 0x7fccfe03e5d0 gsignal
+#4 0x7fccfe025685 abort
+#5 0x7fcd08b1c9cb (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa71c9ca)
+#6 0x7fcd08b1c534 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa71c533)
+#7 0x7fcd08b1be5c (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa71be5b)
+#8 0x7fcd08b03b90 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa703b8f)
+#9 0x7fcd08b03843 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa703842)
+#10 0x7fcd057424a9 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x73424a8)
+#11 0x7fcd05743028 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x7343027)
+#12 0x7fcd05743477 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x7343476)
+#13 0x7fcd01ba9366 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0x37a9365)
+#14 0x7fcd08b9df44 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa79df43)
+#15 0x7fcd08b9e075 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa79e074)
+#16 0x7fcd08b7d096 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa77d095)
+#17 0x7fcd08ba8c0b (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a8c0a)
+#18 0x7fcd08ba8b81 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a8b80)
+#19 0x7fcd08ba8590 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a858f)
+#20 0x7fcd08ba815e (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7a815d)
+#21 0x7fcd08bb33d5 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b33d4)
+#22 0x7fcd08bb305d (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b305c)
+#23 0x7fcd08bb2f07 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7b2f06)
+#24 0x7fcd08bd6d80 (/home/aljosa/DataSSD/aljosa/Projekti/popcorn-desktop/build/Popcorn-Time/linux64/lib/libnw.so+0xa7d6d7f)
+#25 0x7fccfe098042 (/usr/lib/libc.so.6+0x98041)
+#26 0x7fccfe120b2c (/usr/lib/libc.so.6+0x120b2b)
+  r8: 0000000000000000  r9: 0000000000001398 r10: 0000000000000000 r11: 0000000000000246
+ r12: 00007fccf91fc4d0 r13: 0000000000001398 r14: 0000000000000006 r15: 00007fccc4062d30
+  di: 000000000000c8f2  si: 000000000000c904  bp: 00007fccf91fc3b0  bx: 000000000000c904
+  dx: 0000000000000006  ax: 0000000000000000  cx: 00007fccfe09a11c  sp: 00007fccf91fc380
+  ip: 00007fccfe09a11c efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+ trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+[end of stack trace]

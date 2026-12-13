@@ -1440,11 +1440,11 @@
         },
 
         incSubtitleOffset: function () {
-            this.adjustSubtitleOffset(0.1);
+            this.adjustSubtitleOffset(-0.1);
         },
 
         decSubtitleOffset: function () {
-            this.adjustSubtitleOffset(-0.1);
+            this.adjustSubtitleOffset(0.1);
         },
 
         adjustPlaybackRate: function (rate, delta) {

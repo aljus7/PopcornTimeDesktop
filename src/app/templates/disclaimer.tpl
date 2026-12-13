@@ -35,12 +35,12 @@
         </span>
         <span class="updateApiServers">
             <div style="display: grid; grid-template-columns: 0.5fr 1.5fr; gap: 10px; margin-bottom: 10px; align-items: center;">
-                <label for="moviesApiUrl"><%= i18n.__("Movies API URL") %>:</label>
-                <input name="moviesApiUrl" id="moviesApiUrl" type="text" value="<%= Settings.mFoviesApiUrl %>" placeholder="<%= i18n.__("Example: https://fusme.link/") %>">
-                <label for="seriesApiUrl"><%= i18n.__("Series API URL") %>:</label>
-                <input name="seriesApiUrl" id="seriesApiUrl" type="text" value="<%= Settings.seriesApiUrl %>" placeholder="<%= i18n.__("Example: https://uxert.link/") %>">
-                <label for="animeApiUrl"><%= i18n.__("Anime API URL") %>:</label>
-                <input name="animeApiUrl" id="animeApiUrl" type="text" value="<%= Settings.animeApiUrl %>" placeholder="<%= i18n.__("Example: https://yrkde.link/") %>">
+                <span><%= i18n.__("Movies API URL") %>:</span>
+                <input name="moviesApiUrl" id="moviesApiUrl" type="text" value="<%= Settings.mFoviesApiUrl %>" placeholder="<%= i18n.__("Example: https://fusme.link/, https://uxert.link/, https://yrkde.link/") %>">
+                <span><%= i18n.__("Series API URL") %>:</span>
+                <input name="seriesApiUrl" id="seriesApiUrl" type="text" value="<%= Settings.seriesApiUrl %>" placeholder="<%= i18n.__("Example: https://fusme.link/, https://uxert.link/, https://yrkde.link/") %>">
+                <span><%= i18n.__("Anime API URL") %>:</span>
+                <input name="animeApiUrl" id="animeApiUrl" type="text" value="<%= Settings.animeApiUrl %>" placeholder="<%= i18n.__("Example: https://fusme.link/, https://uxert.link/, https://yrkde.link/") %>">
             </div>
             <p id="apiChangeSuccess" style="color: green;" hidden><%= i18n.__("API Server URLs updated successfully!") %></p>
             <p id="apiChangeError" style="color: red;" hidden><%= i18n.__("Error updating API Server URLs. Please check the URLs and try again.") %></p>
@@ -48,6 +48,19 @@
                 <a></a>
                 <button class="btn-updateApiServers btn-accept"><%= i18n.__("Update API Server URLs") %></button>
                 <a></a>
+            </div>
+        </span>
+        <span>
+            <div class="disclaimer-cache-dir" style="margin: 15px 0; text-align: center;">
+                <br>
+                <span><%= i18n.__("Change default file download temporary directory")%>:</span>
+                <br>
+                <span style="opacity: 0.8; margin-right: 10px;">
+                    <strong id="disclaimerTmpPath"><%= Settings.tmpLocation %></strong>
+                </span>
+                <button type="button" id="changeDisclaimerTmpDir" class="btn-os btn-accept" style="padding: 5px 12px; cursor: pointer;">
+                    <%= i18n.__("Change...") %>
+                </button>
             </div>
         </span>
         <span class="updateNotificationSpn">

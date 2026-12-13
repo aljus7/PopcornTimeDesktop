@@ -946,12 +946,53 @@
             App.vent.trigger('restartButter');
         },
 
+        pickDirectoryNative: function (defaultDir, callback) {
+            if (process.platform !== 'linux') {
+                return false;
+            }
+            var execFile = require('child_process').execFile;
+            var startDir = (defaultDir && fs.existsSync(defaultDir)) ? defaultDir : os.tmpdir();
+
+            // Try kdialog (KDE Plasma Wayland) first, then zenity (GNOME / GTK Wayland)
+            execFile('kdialog', ['--getexistingdirectory', startDir], function (err, stdout) {
+                if (!err && stdout && stdout.trim()) {
+                    callback(stdout.trim());
+                } else {
+                    execFile('zenity', ['--file-selection', '--directory', '--filename=' + startDir + '/'], function (err2, stdout2) {
+                        if (!err2 && stdout2 && stdout2.trim()) {
+                            callback(stdout2.trim());
+                        }
+                    });
+                }
+            });
+            return true;
+        },
+
         showCacheDirectoryDialog: function () {
-            this.ui.tempDir.click();
+            if (!this.pickDirectoryNative(Settings.tmpLocation, function (selectedDir) {
+                var finalDir = selectedDir.endsWith(Settings.projectName) ? selectedDir : path.join(selectedDir, Settings.projectName);
+                App.settings.tmpLocation = finalDir;
+                this.moveTmpLocation(finalDir);
+                App.db.writeSetting({ key: 'tmpLocation', value: finalDir }).then(function () {
+                    this.ui.success_alert.show().delay(3000).fadeOut(400);
+                }.bind(this));
+                this.render();
+            }.bind(this))) {
+                this.ui.tempDir.click();
+            }
         },
 
         showDownloadsDirectoryDialog: function () {
-            this.ui.downloadsDir.click();
+            if (!this.pickDirectoryNative(Settings.downloadsLocation, function (selectedDir) {
+                App.settings.downloadsLocation = selectedDir;
+                this.moveDownloadsLocation(selectedDir);
+                App.db.writeSetting({ key: 'downloadsLocation', value: selectedDir }).then(function () {
+                    this.ui.success_alert.show().delay(3000).fadeOut(400);
+                }.bind(this));
+                this.render();
+            }.bind(this))) {
+                this.ui.downloadsDir.click();
+            }
         },
 
         openTmpFolder: function () {
@@ -963,9 +1004,9 @@
         },
 
         moveTmpLocation: function (location) {
-            if (!fs.existsSync(location)) {
-                fs.mkdirSync(location);
-                fs.mkdirSync(location + '/TorrentCache');
+            var torrentCacheDir = path.join(location, 'TorrentCache');
+            if (!fs.existsSync(torrentCacheDir)) {
+                fs.mkdirSync(torrentCacheDir, { recursive: true });
             }
             if (App.settings['deleteTmpOnClose']) {
                 deleteFolder(oldTmpLocation);
@@ -974,6 +1015,7 @@
                 App.settings.os === 'windows' ? nw.Shell.openExternal(oldTmpLocation) : nw.Shell.openItem(oldTmpLocation);
             }
         },
+
 
         moveDownloadsLocation: function (location) {
             if (!fs.existsSync(location)) {

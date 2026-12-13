@@ -218,45 +218,36 @@
         });
 
         // Create the System Temp Folder. This is used to store temporary data like movie files.
-        if (!fs.existsSync(Settings.tmpLocation)) {
-          fs.mkdir(Settings.tmpLocation, function(err) {
-            if (!err || err.errno === '-4075') {
-              //success
-            } else {
-              Settings.tmpLocation = path.join(
-                os.tmpDir(),
-                Settings.projectName
-              );
-              fs.mkdir(Settings.tmpLocation);
-            }
-          });
+        // Create the System Temp Folder synchronously so TorrentCache never races against it
+        try {
+          fs.mkdirSync(Settings.tmpLocation, { recursive: true });
+        } catch (err) {
+          Settings.tmpLocation = path.join(os.tmpdir(), Settings.projectName);
+          fs.mkdirSync(Settings.tmpLocation, { recursive: true });
         }
         const torrent_cache_dir = path.join(Settings.tmpLocation, 'TorrentCache');
-        if (!fs.existsSync(torrent_cache_dir)) {
-          fs.mkdir(torrent_cache_dir, function (err) {
-            if (err && err.errno !== '-4075') { win.error('error creating TorrentCache dir', err); }
-          });
+        try {
+          fs.mkdirSync(torrent_cache_dir, { recursive: true });
+        } catch (err) {
+          if (err && err.code !== 'EEXIST') {
+            win.error('error creating TorrentCache dir', err);
+          }
         }
 
         if (AdvSettings.get('separateDownloadsDir')) {
-          if (!fs.existsSync(Settings.downloadsLocation)) {
-            fs.mkdir(Settings.downloadsLocation, function(err) {
-              if (!err || err.errno === '-4075') {
-                //success
-              } else {
-                Settings.downloadsLocation = path.join(
-                  os.tmpDir(),
-                  Settings.projectName
-                );
-                fs.mkdir(Settings.downloadsLocation);
-              }
-            });
+          try {
+            fs.mkdirSync(Settings.downloadsLocation, { recursive: true });
+          } catch (err) {
+            Settings.downloadsLocation = path.join(os.tmpdir(), Settings.projectName);
+            fs.mkdirSync(Settings.downloadsLocation, { recursive: true });
           }
           const torrent_cache_dir2 = path.join(Settings.downloadsLocation, 'TorrentCache');
-          if (!fs.existsSync(torrent_cache_dir2)) {
-            fs.mkdir(torrent_cache_dir2, function (err) {
-              if (err && err.errno !== '-4075') { win.error('error creating Downloads TorrentCache dir', err); }
-            });
+          try {
+            fs.mkdirSync(torrent_cache_dir2, { recursive: true });
+          } catch (err) {
+            if (err && err.code !== 'EEXIST') {
+              win.error('error creating Downloads TorrentCache dir', err);
+            }
           }
         }
 

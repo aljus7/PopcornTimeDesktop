@@ -9,6 +9,7 @@
             'click .btn-updateApiServers': 'updateApiServers',
             'click #btn-accept': 'acceptDisclaimer',
             'click #btn-close': 'closeModal',
+            'click #changeDisclaimerTmpDir': 'changeTmpDir',
         },
 
         onRender: function () {
@@ -54,6 +55,55 @@
             );
             this.el.querySelector('#apiChangeSuccess').hidden = false;
             win.info('API server URLs updated successfully');
+        },
+
+        changeTmpDir: function (e) {
+            e.preventDefault();
+            const fs = require('fs');
+            const path = require('path');
+            const os = require('os');
+            const execFile = require('child_process').execFile;
+
+            const applyNewDir = (selectedDir) => {
+                if (!selectedDir) return;
+                const clean = selectedDir.trim();
+                const finalDir = path.basename(clean) === Settings.projectName
+                    ? clean
+                    : path.join(clean, Settings.projectName);
+
+                const torrentCacheDir = path.join(finalDir, 'TorrentCache');
+                fs.mkdirSync(torrentCacheDir, { recursive: true });
+
+                App.settings['tmpLocation'] = finalDir;
+                App.db.writeSetting({ key: 'tmpLocation', value: finalDir });
+                this.$('#disclaimerTmpPath').text(finalDir);
+            };
+
+            const startDir = (Settings.tmpLocation && fs.existsSync(Settings.tmpLocation))
+                ? path.dirname(Settings.tmpLocation)
+                : os.tmpdir();
+
+            if (process.platform === 'linux') {
+                execFile('kdialog', ['--getexistingdirectory', startDir], (err, stdout) => {
+                    if (!err && stdout && stdout.trim()) {
+                        applyNewDir(stdout.trim());
+                    } else {
+                        execFile('zenity', ['--file-selection', '--directory', '--filename=' + startDir + '/'], (err2, stdout2) => {
+                            if (!err2 && stdout2 && stdout2.trim()) {
+                                applyNewDir(stdout2.trim());
+                            }
+                        });
+                    }
+                });
+            } else {
+                // Fallback for Windows / macOS
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.setAttribute('nwdirectory', '');
+                input.setAttribute('nwworkingdir', startDir);
+                input.onchange = () => applyNewDir(input.value);
+                input.click();
+            }
         },
 
         acceptDisclaimer: function (e) {
