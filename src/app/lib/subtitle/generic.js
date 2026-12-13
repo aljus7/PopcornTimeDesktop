@@ -30,7 +30,7 @@
             var furl = data.url; // subtitle url
             var fpath = path.join(folder, vname + '.' + data.lang.substr(0,2)); // subtitle local path, no extension
 
-            axios.get(furl, {responseType: 'stream'}).then(function (response) {
+            axios.get(furl, { responseType: 'arraybuffer', adapter: 'http' }).then(function (response) {
                 var rtype = (response.headers['content-type'] || '').split(';')[0].trim(); // response type
                 var cdisp = (response.headers['content-disposition'] || ''); // content disposition
                 var fgz, fzip, fsrt;
@@ -42,23 +42,27 @@
                 } else if (rtype.match('zip') || cdisp.match('zip')) {
                     ext = '.zip';
                     fzip = true;
-                } else if (rtype.match('srt') || cdisp.match('srt')) {
+                } else if (rtype.match('srt') || cdisp.match('srt') || furl.endsWith('.srt')) {
                     ext = '.srt';
                     fsrt = true;
                 } else {
-                    response.data.destroy();
                     reject(new Error('Subtitle: response error, file is not gz,zip,srt'));
                     return;
                 }
 
-                var fileStream = fs.createWriteStream(fpath + ext).on('finish', function () {
+                var buffer = Buffer.from(response.data);
+
+                fs.writeFile(fpath + ext, buffer, function (err) {
+                    if (err) {
+                        return reject(err);
+                    }
+
                     if (fsrt) {
                         resolve(fpath + ext);
                     } else if (fzip) {
                         try {
-                            var zip = new AdmZip(fpath),
-                                zipEntries = zip.getEntries();
-                            zip.extractAllTo( /*target path*/ fpath, /*overwrite*/ true);
+                            var zip = new AdmZip(fpath + ext);
+                            zip.extractAllTo(/*target path*/ fpath, /*overwrite*/ true);
                             fs.unlink(fpath + ext, function (err) {});
                             var found = findSrt(fpath);
                             if (found) {
@@ -71,22 +75,21 @@
                             reject(e);
                         }
                     } else if (fgz) {
-                        require('zlib').unzip(fs.readFileSync(fpath + ext), (error, buffer) => {
+                        require('zlib').unzip(buffer, (error, unzippedBuffer) => {
                             if (error) {
                                 reject(error);
                             } else {
-                                var charset = charsetDetect.detect(buffer);
-                                var denc = charset.encoding;
-                                var subtitle_content = buffer.toString(denc);
-                                fs.writeFileSync(fpath + '.srt', subtitle_content, {encoding: denc});
+                                var charset = charsetDetect.detect(unzippedBuffer);
+                                var denc = (charset && charset.encoding) || 'utf8';
+                                var subtitle_content = unzippedBuffer.toString(denc);
+                                fs.writeFileSync(fpath + '.srt', subtitle_content, { encoding: 'utf8' });
                                 resolve(fpath + '.srt');
                             }
                         });
                     }
-                }).on('error', reject);
-
-                response.data.on('error', reject).pipe(fileStream);
+                });
             }).catch(reject);
+
         });
     };
 
@@ -130,22 +133,28 @@
                 App.vent.trigger('subtitle:downloaded', null);
             }
         },
-        convert: function (data, cb) { // Converts .srt's to .vtt's
+       convert: function (data, cb) { // Converts .srt's to .vtt's
             try {
                 const srtPath = data.path;
                 const vttPath = srtPath.replace('.srt', '.vtt');
                 fs.createReadStream(srtPath)
                     .pipe(srt2vtt())
-                    .pipe(fs.createWriteStream(vttPath));
-                cb(null, {
-                    vtt: vttPath,
-                    srt: srtPath,
-                    encoding: 'utf8'
-                });
+                    .pipe(fs.createWriteStream(vttPath))
+                    .on('finish', function () {
+                        cb(null, {
+                            vtt: vttPath,
+                            srt: srtPath,
+                            encoding: 'utf8'
+                        });
+                    })
+                    .on('error', function (err) {
+                        cb(err, null);
+                    });
             } catch (e) {
                 cb(e, null);
             }
         },
+
         // Handles charset encoding
         decode: function (dataBuff, language, callback) {
             var targetEncodingCharset = 'utf8';

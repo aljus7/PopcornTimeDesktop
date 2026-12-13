@@ -37,7 +37,9 @@
             'click .minimize-icon': 'minDetails',
             'click .maximize-icon': 'minDetails',
             'click #max_play_ctrl': 'maxPlayCtrl',
-            'click .vjs-play-control': 'togglePlay'
+            'click .vjs-play-control': 'togglePlay',
+            'click #subsTimingInc': 'incSubtitleOffset',
+            'click #subsTimingDec': 'decSubtitleOffset'
         },
 
         initialize: function () {
@@ -211,14 +213,17 @@
             if (type === 'episode') {
                 type = 'show';
             }
-            if (this.video.currentTime() / this.video.duration() >= 0.8 && type !== undefined && this.model.get('metadataCheckRequired') !== false) {
+            console.log('Player closed, watched:', $('#video_player_html5_api').prop('currentTime') + ' of ' + $('#video_player_html5_api').prop('duration') + ' duration');
+            win.info('Player closed, watched:', $('#video_player_html5_api').prop('currentTime') / $('#video_player_html5_api').prop('duration') * 100 | 0, '%');
+            //player.js:214 Uncaught TypeError: Cannot read properties of undefined (reading 'currentTime')
+            if ($('#video_player_html5_api').prop('currentTime') / $('#video_player_html5_api').prop('duration') >= 0.8 && type !== undefined && this.model.get('metadataCheckRequired') !== false) {
                 App.vent.trigger(type + ':watched', this.model.attributes, 'database');
             }
 
             // remember position
-            if (this.video.currentTime() / this.video.duration() < 0.8) {
+            if ($('#video_player_html5_api').prop('currentTime') / $('#video_player_html5_api').prop('duration') < 0.8) {
                 AdvSettings.set('lastWatchedTitle', this.model.get('title'));
-                AdvSettings.set('lastWatchedTime', this.video.currentTime() - 5);
+                AdvSettings.set('lastWatchedTime', $('#video_player_html5_api').prop('currentTime') - 5);
             } else {
                 AdvSettings.set('lastWatchedTime', false);
             }
@@ -323,6 +328,20 @@
         copytoclip: (e) => Common.openOrClipboardLink(e, e.target.textContent.replace(' - Trailer', ''), i18n.__($(e.target).data('copy')), true),
 
         onPlayerReady: function () {
+
+            if (!this.firstPlay) {
+                    if (!this.model.get('transcoding')) {
+                        return;
+                    }
+
+                    // Automatically hide it again as soon as playback resumes
+                    this.video.one('playing', () => {
+                        this.video.removeClass('vjs-waiting');
+                        $('.vjs-loading-spinner').hide();
+                    });
+                return;
+            }
+
             // set volume
             this.player.volume(Settings.playerVolume);
 
@@ -378,6 +397,85 @@
 
             this.sendToTrakt('start');
         },
+
+        showLoadingSpinner: function () {
+            if (this.video === undefined || this.video === null) {
+                return;
+            }
+
+            // Show Video.js's built-in loading spinner
+            this.video.addClass('vjs-waiting');
+            $('.vjs-loading-spinner').show();
+
+            this.video.one('playing', () => {
+                this.video.removeClass('vjs-waiting');
+                $('.vjs-loading-spinner').hide();
+            });
+        },
+
+        applyTrimmedVtt: function () {
+            if (!this.rawVttText) return;
+
+            const keyframeComp = (this.transcodeOffset > 0 && this.model.get('transcoding')) ? 1 : 0;  // fix 1 sec fast subtitles after seek
+            const totalShift = Math.max(0, (this.transcodeOffset || 0) - keyframeComp) - (this.manualSubOffset || 0);
+
+            const toSec = (h, m, s, ms) => (+h * 3600) + (+m * 60) + (+s) + (+ms / 1000);
+            const toVttTime = (sec) => {
+                const s = Math.max(0, sec);
+                const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+                const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+                const ss = String(Math.floor(s % 60)).padStart(2, '0');
+                const mmm = String(Math.round((s % 1) * 1000)).padStart(3, '0');
+                return `${hh}:${mm}:${ss}.${mmm}`;
+            };
+
+            const blocks = this.rawVttText.replace(/\r/g, '').trim().split(/\n{2,}/);
+            const trimmedBlocks = ['WEBVTT'];
+
+            for (let i = 0; i < blocks.length; i++) {
+                const lines = blocks[i].split('\n');
+                const timeIdx = lines.findIndex((l) => l.includes('-->'));
+                if (timeIdx === -1) continue;
+
+                const match = lines[timeIdx].match(/(?:(\d{2}):)?(\d{2}):(\d{2})\.(\d{3})\s*-->\s*(?:(\d{2}):)?(\d{2}):(\d{2})\.(\d{3})/);
+                if (!match) continue;
+
+                const start = toSec(match[1] || 0, match[2], match[3], match[4]) - totalShift;
+                const end = toSec(match[5] || 0, match[6], match[7], match[8]) - totalShift;
+
+                // Trim out VTT cues that already ended before the seeked position
+                if (end <= 0) continue;
+
+                const text = lines.slice(timeIdx + 1).join('\n');
+                trimmedBlocks.push(`${toVttTime(start)} --> ${toVttTime(end)}\n${text}`);
+            }
+
+            const vttOutput = trimmedBlocks.join('\n\n') + '\n';
+
+            if (this._subBlobUrl) {
+                URL.revokeObjectURL(this._subBlobUrl);
+            }
+            this._subBlobUrl = URL.createObjectURL(new Blob([vttOutput], { type: 'text/vtt' }));
+
+            // 1. Update native <track> on #video_player_html5_api
+            const videoEl = document.getElementById('video_player_html5_api');
+            if (videoEl) {
+                for (let i = 0; i < videoEl.textTracks.length; i++) {
+                    videoEl.textTracks[i].mode = 'disabled';
+                }
+                videoEl.querySelectorAll('track').forEach((t) => t.remove());
+
+                const track = document.createElement('track');
+                track.kind = 'subtitles';
+                track.src = this._subBlobUrl;
+                track.srclang = this.subLang || 'sl';
+                track.label = (this.subLang || 'SL').toUpperCase();
+                track.default = true;
+                videoEl.appendChild(track);
+                if (track.track) track.track.mode = 'showing';
+            }
+        },
+
 
         onPlayerPause: function () {
             if (this.player.scrubbing) {
@@ -466,10 +564,11 @@
                 }
             });
 
+            var videoCanAttachSubs = false;
             // start videojs engine
             if (this.model.get('type') === 'video/youtube') {
 
-                this.video = videojs('video_player', {
+                videojs('video_player', {
                     techOrder: ['youtube'],
                     forceSSL: true,
                     ytcontrols: false,
@@ -500,40 +599,151 @@
                     });
 
             } else {
-                this.video = videojs('video_player', {
+                this.video = videojs('video_player', { 
                     nativeControlsForTouch: false,
-                    trackTimeOffset: 0,
-                    plugins: {
-                        biggerSubtitle: {},
-                        smallerSubtitle: {},
-                        customSubtitles: {},
-                        progressTips: {}
-                    }
-                }).ready(function () {
+                    trackTimeOffset: 0
+                });
+                this.video.ready(function () {
                     that.playerWasReady = Date.now();
+                    videoCanAttachSubs = true;
                 });
                 $('head > title').text(this.model.get('title') + ' - Popcorn-Time' );
             }
-            this.player = this.video.player();
+
+            this.player = this.video;
+
+            this.transcodeOffset = 0;
+            this.manualSubOffset = 0;
+
+            const videoPlayer = document.getElementById('video_player');
+            const controlBar = videoPlayer && videoPlayer.querySelector('.vjs-control-bar');
+
+            if (controlBar) {
+                const subsInc = document.createElement('button');
+                subsInc.type = 'button';
+                subsInc.textContent = 'Sub+';
+                subsInc.className = 'vjs-control vjs-button';
+                subsInc.style.cssText = 'color: white; font-size: 14px; width: auto; padding: 0 6px; cursor: pointer;';
+                subsInc.id = 'subsTimingInc';
+
+                const subsDec = document.createElement('button');
+                subsDec.type = 'button';
+                subsDec.textContent = 'Sub-';
+                subsDec.className = 'vjs-control vjs-button';
+                subsDec.style.cssText = 'color: white; font-size: 14px; width: auto; padding: 0 6px; cursor: pointer;';
+                subsDec.id = 'subsTimingDec';
+
+                controlBar.appendChild(subsDec);
+                controlBar.appendChild(subsInc);
+            }
+
+            if (this.model.get('transcoding')) {
+                win.info('Transcoding enabled for this stream');
+
+                if (!(this.model.get('realDuration') > 0)) {
+                    win.info('Transcoding enabled but realDuration is unknown, will not be able to seek properly');
+                }
+
+                const knownDuration = this.model.get('realDuration') || this.model.get('duration');
+                if (knownDuration > 0 && this.model.get('rawSrc')) {
+                    const baseUrl = this.model.get('src').split('?')[0];
+                    const rawVideoEl = document.getElementById('video_player_html5_api');
+
+                    // 1. Report true total duration & full seekable range
+                    this.video.duration = () => knownDuration;
+                    this.video.seekable = () => videojs.createTimeRanges([[0, knownDuration]]);
+                    this.video.trigger('durationchange');
+
+                    // 2. Override currentTime() so UI time display stays locked to movie time
+                    this.video.currentTime = (seconds) => {
+                        if (seconds === undefined) {
+                            const elapsed = (rawVideoEl && !isNaN(rawVideoEl.currentTime)) ? rawVideoEl.currentTime : 0;
+                            return this.transcodeOffset + elapsed;
+                        }
+                        if (seconds > 0 && Math.abs(seconds - this.video.currentTime()) > 2) {
+                            transcodeSeekTo(seconds);
+                        }
+                    };
+
+                    // 3. Restart FFmpeg stream at target second & re-trim VTT subtitles
+                    const transcodeSeekTo = (targetSeconds) => {
+                        const clamped = Math.max(0, Math.min(Math.floor(targetSeconds), Math.floor(knownDuration - 1)));
+                        if (this._isTranscodeSeeking) return;
+                        this._isTranscodeSeeking = true;
+                        this.transcodeOffset = clamped;
+
+                        const pct = ((clamped / knownDuration) * 100).toFixed(2) + '%';
+                        this.$('.vjs-play-progress').css('width', pct);
+                        this.video.trigger('timeupdate');
+
+                        this.applyTrimmedVtt();
+
+                        this.video.src({ src: `${baseUrl}?start=${clamped}`, type: 'video/mp4' });
+                        this.video.one('loadeddata', () => {
+                            this.applyTrimmedVtt();
+                            this.video.play().catch(() => {});
+                        });
+
+                        setTimeout(() => {
+                            this._isTranscodeSeeking = false;
+                        }, 800);
+                    };
+
+                    // 4. Capture clicks on the progress bar BEFORE Video.js's SeekBar clamps them
+                    const progressEl = this.$('.vjs-progress-control')[0];
+                    if (progressEl) {
+                        const handleBarSeek = (e) => {
+                            e.preventDefault();
+                            e.stopImmediatePropagation();
+                            if (e.type === 'mousedown') {
+                                this.showLoadingSpinner();
+                                const holder = this.$('.vjs-progress-holder')[0];
+                                if (!holder) return;
+                                const rect = holder.getBoundingClientRect();
+                                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                                transcodeSeekTo(ratio * knownDuration);
+                            }
+                        };
+
+                        ['mousedown', 'mouseup', 'click'].forEach((evtName) => {
+                            progressEl.addEventListener(evtName, handleBarSeek, true);
+                        });
+                    }
+
+                    // 5. Override keyboard arrow seek (+5s / -5s)
+                    this.seek = (deltaSeconds) => {
+                        transcodeSeekTo(this.video.currentTime() + deltaSeconds);
+                        this.player.trigger('mousemove');
+                        App.vent.trigger('seekchange');
+                    };
+                }
+            }
+
             App.PlayerView = this;
 
-            /* The following is a hack to make VideoJS listen to
-             *  mouseup instead of mousedown for pause/play on the
-             *  video element. Stops video pausing/playing when
-             *  dragged. TODO: #fixit!
-             */
-            this.player.tech().off('mousedown');
-            this.player.tech().on('mouseup', function (event) {
-                if (event.target.origEvent) {
-                    if (!event.target.origEvent.originalEvent.defaultPrevented) {
-                        that.player.handleTechClick_(event);
-                    }
-                    // clean up after ourselves
-                    delete event.target.origEvent;
-                } else {
-                    that.player.handleTechClick_(event);
+            win.log('Player model:', this.model);
+
+            this.video.ready(() => {
+                this.playerWasReady = Date.now();
+
+                const fs = require('fs');
+                const srt2vtt = require('srt-to-vtt');
+                const srtPath = this.model.get('subFile') || (this.model.get('subtitle') && this.model.get('subtitle').local);
+                const lang = this.model.get('defaultSubtitle') || 'sl';
+
+                if (srtPath && fs.existsSync(srtPath)) {
+                    const chunks = [];
+                    fs.createReadStream(srtPath)
+                        .pipe(srt2vtt())
+                        .on('data', (c) => chunks.push(c))
+                        .on('end', () => {
+                            this.rawVttText = Buffer.concat(chunks).toString('utf8');
+                            this.subLang = lang;
+                            this.applyTrimmedVtt();
+                        });
                 }
             });
+
 
             // Force custom controls
             this.player.usingNativeControls(false);
@@ -1218,13 +1428,23 @@
         },
 
         adjustSubtitleOffset: function (s) {
-            var o = this.player.options()['trackTimeOffset'];
-            this.player.options()['trackTimeOffset'] = (o + s);
-            this.displayOverlayMsg(i18n.__('Subtitles Offset') + ': ' + (-this.player.options()['trackTimeOffset'].toFixed(1)) + ' ' + i18n.__('secs'));
+            this.manualSubOffset = (this.manualSubOffset || 0) + s;
+            this.displayOverlayMsg(i18n.__('Subtitles Offset') + ': ' + (-this.manualSubOffset.toFixed(1)) + ' ' + i18n.__('secs'));
             if (this.customSubtitles) {
                 this.customSubtitles.modified = true;
             }
             $('.vjs-overlay').css('opacity', '1');
+            if (this.applyTrimmedVtt) {
+                this.applyTrimmedVtt();
+            }
+        },
+
+        incSubtitleOffset: function () {
+            this.adjustSubtitleOffset(0.1);
+        },
+
+        decSubtitleOffset: function () {
+            this.adjustSubtitleOffset(-0.1);
         },
 
         adjustPlaybackRate: function (rate, delta) {

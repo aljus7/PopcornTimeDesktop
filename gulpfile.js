@@ -529,6 +529,7 @@ gulp.task('nsis', () => {
   ).catch(log);
 });
 
+
 // compile debian packages
 // TODO: https://www.npmjs.com/package/nobin-debian-installer
 gulp.task('deb', () => {
@@ -577,6 +578,39 @@ gulp.task('deb', () => {
   ).catch(log);
 });
 
+// download and install prebuilt libffmpeg with proprietary codecs (AAC, AC3, EAC3, H.264)
+gulp.task('ffmpeg', () => {
+  return Promise.all(
+    parsePlatforms().map((platform) => {
+      if (platform !== 'linux64') {
+        return Promise.resolve();
+      }
+      const cacheLibDir = path.join('cache', nwVersion + '-' + nwFlavor, platform, 'lib');
+      const buildLibDir = path.join(releasesDir, pkJson.name, platform, 'lib');
+      const zipUrl = [
+        'https:/',
+        'github.com',
+        'nwjs-ffmpeg-prebuilt',
+        'nwjs-ffmpeg-prebuilt',
+        'releases',
+        'download',
+        nwVersion,
+        nwVersion + '-linux-x64.zip'
+      ].join('/');
+      const tmpZip = '/tmp/nwjs-ffmpeg-' + nwVersion + '.zip';
+
+      const cmd = 'curl -fL -o "' + tmpZip + '" "' + zipUrl + '" && ' +
+        '( [ -d "' + cacheLibDir + '" ] && unzip -o "' + tmpZip + '" -d "' + cacheLibDir + '" || true ) && ' +
+        '( [ -d "' + buildLibDir + '" ] && unzip -o "' + tmpZip + '" -d "' + buildLibDir + '" || true )';
+
+      return waitProcess(spawn('bash', ['-c', cmd]));
+    })
+  );
+});
+
+
+
+
 // prevent commiting if conditions aren't met and force beautify (bypass with `git commit -n`)
 gulp.task(
   'pre-commit',
@@ -589,7 +623,7 @@ gulp.task(
 // build app from sources
 gulp.task(
   'build',
-  gulp.series('injectgit', 'css', 'nwjs', function(done) {
+  gulp.series('injectgit', 'css', 'nwjs', 'ffmpeg', function(done) {
     // default task code here
     done();
   })
@@ -628,3 +662,4 @@ gulp.task(
     done();
   })
 );
+

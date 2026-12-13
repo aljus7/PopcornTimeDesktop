@@ -152,7 +152,9 @@ const FileServer = require("./fileserver");
                     downloadedPercent: 100,
                     metadataCheckRequired: true,
                     localFile: true,
-                    isReady: true
+                    isReady: true,
+                    transcoding: false,
+                    realDuration: -1
                 });
                 this.torrent = null;
                 return this.createFileServer(fileForServer).then(() => { App.vent.trigger('system:openFileSelector', this.streamInfo); });
@@ -216,6 +218,11 @@ const FileServer = require("./fileserver");
                         }
                     });
                 }
+            }
+
+            if (this.transcodeServer) {
+                this.transcodeServer.close();
+                this.transcodeServer = null;
             }
 
             if (this.video) {
@@ -553,10 +560,113 @@ const FileServer = require("./fileserver");
             return;
         },
 
+        // Add this method to WebTorrentStreamer in streamer.js:
+         createTranscodeServer: function (rawUrl) {
+            return new Promise(function (resolve) {
+                var http = require('http');
+                var urlModule = require('url');
+                var spawn = require('child_process').spawn;
+
+                var transcodeServer = http.createServer(function (req, res) {
+                    var parsed = urlModule.parse(req.url, true);
+                    var startTime = parseFloat(parsed.query.start) || 0;
+
+                    res.writeHead(200, {
+                        'Content-Type': 'video/mp4',
+                        'Transfer-Encoding': 'chunked',
+                        'Access-Control-Allow-Origin': '*'
+                    });
+
+                    var args = [
+                        '-loglevel', 'error',
+                        '-noaccurate_seek',          // Aligns audio & video cuts to the exact same keyframe!
+                        '-ss', String(startTime),
+                        '-i', rawUrl,
+                        '-map', '0:v:0',             // First video stream only
+                        '-map', '0:a:0',             // First audio stream only (ignores embedded MKV subs/fonts!)
+                        '-c:v', 'copy',              // Copy H.264 video untouched
+                        '-c:a', 'aac',               // Transcode AC3 / EAC3 / DTS -> AAC
+                        '-af', 'aresample=async=1',  // Keeps audio samples locked to video timestamps
+                        '-b:a', '192k',
+                        '-ac', '2',                  // Downmix 5.1 -> Stereo
+                        '-avoid_negative_ts', 'make_zero',
+                        '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+                        '-f', 'mp4',
+                        'pipe:1'
+                    ];
+
+                    if (startTime > 0) {
+                        //args.splice(args.indexOf('-c:v'), 0, '-output_ts_offset', String(startTime));
+                    }
+
+                    var ffmpeg = spawn('ffmpeg', args);
+                    ffmpeg.stdout.pipe(res);
+
+                    ffmpeg.stderr.on('data', function (data) {
+                        win.error('FFmpeg error:', data.toString());
+                    });
+
+                    req.on('close', function () {
+                        ffmpeg.kill('SIGKILL');
+                    });
+                });
+
+                transcodeServer.listen(0, '127.0.0.1', function () {
+                    this.transcodeServer = transcodeServer;
+                    var port = transcodeServer.address().port;
+                    resolve('http://127.0.0.1:' + port + '/stream');
+                }.bind(this));
+            }.bind(this));
+        },
+
+        probeAudioCodec: function (rawUrl) {
+            return new Promise(function (resolve) {
+                var execFile = require('child_process').execFile;
+                execFile('ffprobe', [
+                    '-v', 'error',
+                    '-select_streams', 'a:0',
+                    '-show_entries', 'stream=codec_name',
+                    '-of', 'default=noprint_wrappers=1:nokey=1',
+                    rawUrl
+                ], function (err, stdout) {
+                    if (err) {
+                        resolve(null);
+                    } else {
+                        resolve((stdout || '').trim().toLowerCase());
+                    }
+                });
+            });
+        },
+
+        probeStreamInfo: function (rawUrl) {
+            return new Promise(function (resolve) {
+                var execFile = require('child_process').execFile;
+                execFile('ffprobe', [
+                    '-v', 'error',
+                    '-select_streams', 'a:0',
+                    '-show_entries', 'stream=codec_name:format=duration',
+                    '-of', 'json',
+                    rawUrl
+                ], function (err, stdout) {
+                    if (err) {
+                        resolve({ codec: null, duration: 0 });
+                    } else {
+                        try {
+                            var info = JSON.parse(stdout);
+                            var codec = info.streams && info.streams[0] ? info.streams[0].codec_name.toLowerCase() : null;
+                            var duration = info.format && info.format.duration ? parseFloat(info.format.duration) : 0;
+                            resolve({ codec: codec, duration: duration });
+                        } catch (e) {
+                            resolve({ codec: null, duration: 0 });
+                        }
+                    }
+                });
+            });
+        },
+
         createServer: function (port) {
             return new Promise(function (resolve) {
                 var serverPort = parseInt((port || Settings.streamPort), 10);
-
 
                 if (!serverPort) {
                     serverPort = this.generatePortNumber();
@@ -565,12 +675,44 @@ const FileServer = require("./fileserver");
                 try {
                     this.torrentModel.get('torrent').createServer().listen(serverPort);
 
-                    var url = 'http://127.0.0.1:' + serverPort + '/' + this.torrentModel.get('video_file').index;
+                    var videoFile = this.torrentModel.get('video_file');
+                    var rawUrl = 'http://127.0.0.1:' + serverPort + '/' + videoFile.index;
 
-                    this.streamInfo.set('src', url);
-                    this.streamInfo.set('type', 'video/mp4');
+                    // Supported natively by NW.js with full libffmpeg.so
+                    // In streamer.js -> createServer():
+                    // Remove 'ac3' and 'eac3' so they get transcoded to AAC while AAC/MP3 play natively:
+                    var supportedCodecs = ['aac', 'mp3', 'opus', 'vorbis', 'flac', 'pcm_s16le'];
 
-                    resolve(url);
+
+                    this.probeStreamInfo(rawUrl).then(function (info) {
+                        var codec = info.codec;
+                        var duration = info.duration;
+                        win.info('Detected audio codec:', codec);
+                        win.info('Detected real movide duration:', duration, 'seconds');
+
+                        if (duration > 0) {
+                            this.streamInfo.set('realDuration', duration);
+                        } else {
+                            this.streamInfo.set('realDuration', -1);
+                        }
+
+                        if (codec && supportedCodecs.indexOf(codec) === -1) {
+                            this.streamInfo.set('transcoding', true);
+                            // Only transcode truly unsupported codecs (e.g., DTS, TrueHD)
+                            this.createTranscodeServer(rawUrl).then(function (transcodeUrl) {
+                                this.streamInfo.set('src', transcodeUrl);
+                                this.streamInfo.set('rawSrc', rawUrl);
+                                this.streamInfo.set('type', 'video/mp4');
+                                resolve(transcodeUrl);
+                            }.bind(this));
+                        } else {
+                            // Stream natively with full duration bar & instant seeking!
+                            this.streamInfo.set('transcoding', false);
+                            this.streamInfo.set('src', rawUrl);
+                            this.streamInfo.set('type', 'video/mp4');
+                            resolve(rawUrl);
+                        }
+                    }.bind(this));
                 } catch (e) {
                     setTimeout(function () {
                         return this.createServer(0).then(resolve);
